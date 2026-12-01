@@ -9,6 +9,7 @@
   "labels": ["dependencies"],
   "ignorePaths": ["**/node_modules/**"],
   "prFooter": "この PR は [Mend Renovate](https://mend.io/renovate/) が自動生成しました。\n\n<!-- ai-coder: tool=renovate; model=unknown -->",
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 9am on monday"] },
   "vulnerabilityAlerts": { "schedule": ["at any time"], "minimumReleaseAge": null, "labels": ["dependencies", "security"] },
   "packageRules": [
     { "description": "npm minor/patch grouped", "matchManagers": ["npm"], "matchUpdateTypes": ["minor", "patch"], "groupName": "npm minor/patch", "groupSlug": "npm-non-major" },
