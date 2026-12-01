@@ -5,18 +5,6 @@ type BillSeoSource = Pick<BillWithContent, "name" | "bill_content">;
 const FALLBACK_DESCRIPTION = "議案の詳細情報";
 
 /**
- * 議案詳細ページの `<title>`。
- *
- * 画面の見出し（h1）はわかりやすいタイトル、検索で打たれやすいのは正式名称。
- * どちらで検索されても当たるよう両方を併記する。title と h1 がずれていると
- * 検索エンジンが title を h1 に書き換え、正式名称が結果から消えやすい。
- */
-export function billSeoTitle(bill: BillSeoSource): string {
-  const title = bill.bill_content?.title;
-  return title ? `${title}｜${bill.name}` : bill.name;
-}
-
-/**
  * 議案詳細ページの meta description。
  *
  * 要約（わかりやすい説明）の前に正式名称を置き、スニペットに正式名称が

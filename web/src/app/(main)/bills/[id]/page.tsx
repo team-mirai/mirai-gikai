@@ -4,10 +4,7 @@ import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/ge
 import { BillDetailLayout } from "@/features/bills/server/components/bill-detail/bill-detail-layout";
 import { BillJsonLd } from "@/features/bills/server/components/bill-detail/bill-json-ld";
 import { getBillById } from "@/features/bills/server/loaders/get-bill-by-id";
-import {
-  billSeoDescription,
-  billSeoTitle,
-} from "@/features/bills/shared/utils/bill-seo";
+import { billSeoDescription } from "@/features/bills/shared/utils/bill-seo";
 import { resolveBillShareImageUrl } from "@/features/bills/shared/utils/bill-share-image";
 import { env } from "@/lib/env";
 import { routes } from "@/lib/routes";
@@ -30,8 +27,8 @@ export async function generateMetadata({
     };
   }
 
-  // 正式名称でも、わかりやすいタイトルでも検索に当たるよう両方を載せる
-  const title = billSeoTitle(bill);
+  const title = bill.name;
+  // スニペットに正式名称が載るよう、要約の前に置く
   const description = billSeoDescription(bill);
   const shareImageUrl = resolveBillShareImageUrl(bill, env.webUrl);
 

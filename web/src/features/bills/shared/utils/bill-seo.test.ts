@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   billSeoDescription,
-  billSeoTitle,
   buildBillJsonLd,
   serializeJsonLd,
 } from "./bill-seo";
@@ -27,22 +26,6 @@ const options = {
   url: "https://example.com/bills/1",
   imageUrl: "https://example.com/ogp.jpg",
 };
-
-describe("billSeoTitle", () => {
-  it("わかりやすいタイトルと正式名称を併記する", () => {
-    expect(billSeoTitle(baseBill)).toBe(`${TITLE}｜${NAME}`);
-  });
-
-  it("bill_content が無ければ正式名称だけにする", () => {
-    expect(billSeoTitle({ name: NAME, bill_content: undefined })).toBe(NAME);
-  });
-
-  it("タイトルが空文字なら正式名称だけにする", () => {
-    expect(
-      billSeoTitle({ name: NAME, bill_content: content("", SUMMARY) })
-    ).toBe(NAME);
-  });
-});
 
 describe("billSeoDescription", () => {
   it("正式名称を要約の前に置く", () => {
