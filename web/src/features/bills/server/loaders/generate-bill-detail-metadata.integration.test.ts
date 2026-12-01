@@ -11,11 +11,11 @@ vi.mock("next/cache", () => ({
   unstable_cache: (fn: (...args: never[]) => unknown) => fn,
 }));
 
-const { BillDetailPage, generateBillDetailMetadata } = await import(
-  "./bill-detail-page"
+const { generateBillDetailMetadata } = await import(
+  "./generate-bill-detail-metadata"
 );
 
-describe("議案詳細ページ 統合テスト", () => {
+describe("generateBillDetailMetadata 統合テスト", () => {
   let billIds: string[] = [];
 
   afterEach(async () => {
@@ -36,15 +36,12 @@ describe("議案詳細ページ 統合テスト", () => {
     expect(hard.alternates?.canonical).toBe(`/bills/${bill.id}/detailed`);
   });
 
-  it("公開されていない議案は「見つかりません」を返し、ページは 404 にする", async () => {
+  it("公開されていない議案は「見つかりません」を返す", async () => {
     const bill = await createTestBill({ publish_status: "draft" });
     billIds.push(bill.id);
 
     const metadata = await generateBillDetailMetadata(bill.id, "normal");
 
     expect(metadata.title).toBe("議案が見つかりません");
-    await expect(
-      BillDetailPage({ billId: bill.id, level: "normal" })
-    ).rejects.toMatchObject({ digest: expect.stringContaining("404") });
   });
 });

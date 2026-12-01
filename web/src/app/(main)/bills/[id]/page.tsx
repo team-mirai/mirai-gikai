@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import {
-  BillDetailPage,
-  generateBillDetailMetadata,
-} from "@/features/bills/server/components/bill-detail/bill-detail-page";
+import { BillDetailPage } from "@/features/bills/server/components/bill-detail/bill-detail-page";
+import { generateBillDetailMetadata } from "@/features/bills/server/loaders/generate-bill-detail-metadata";
 
 interface BillDetailRouteProps {
   params: Promise<{
