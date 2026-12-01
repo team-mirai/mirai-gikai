@@ -33,3 +33,11 @@ minimumReleaseAgeExclude:
   - zod@4.6.6
   # Dependabot security alert (GHSA-ghv9-86vm-4v8m): cross-spawn@7.1.2
   - cross-spawn@7.1.2
+
+overrides:
+  # next@15.5.29 pins postcss 8.4.31 (GHSA-6g55-p6wh-862q, GHSA-r28c-9q8g-f849).
+  # Next 16 ships postcss 8.5, so 8.5 is compatible. Remove once next stops pinning a vulnerable postcss.
+  postcss@<8.5.18: 8.5.34
+  # chevrotain@11 (web > streamdown > mermaid > langium) pins lodash-es 4.17.21 (GHSA-r5fr-rjxr-66jc).
+  # Remove once mermaid moves to chevrotain 12+, which drops lodash-es.
+  lodash-es@<4.18.0: 4.18.1
