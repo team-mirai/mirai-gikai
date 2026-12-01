@@ -13,6 +13,11 @@ concurrency:
   group: supabase-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  # Detect supabase changes で PR の変更ファイル一覧を読む
+  pull-requests: read
+
 jobs:
   manage-preview-branch:
     runs-on: ubuntu-latest
