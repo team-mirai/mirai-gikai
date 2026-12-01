@@ -31,3 +31,5 @@ minimumReleaseAgeExclude:
   - "@next/swc-win32-x64-msvc@15.5.29"
   # Renovate security update: zod@4.6.6
   - zod@4.6.6
+  # Dependabot security alert (GHSA-ghv9-86vm-4v8m): cross-spawn@7.1.2
+  - cross-spawn@7.1.2
