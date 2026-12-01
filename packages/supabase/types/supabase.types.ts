@@ -254,6 +254,7 @@ export type Database = {
       bills: {
         Row: {
           article_kind: Database["public"]["Enums"]["bill_article_kind"]
+          common_name: string | null
           created_at: string
           diet_session_id: string | null
           first_published_at: string | null
@@ -280,6 +281,7 @@ export type Database = {
         }
         Insert: {
           article_kind?: Database["public"]["Enums"]["bill_article_kind"]
+          common_name?: string | null
           created_at?: string
           diet_session_id?: string | null
           first_published_at?: string | null
@@ -306,6 +308,7 @@ export type Database = {
         }
         Update: {
           article_kind?: Database["public"]["Enums"]["bill_article_kind"]
+          common_name?: string | null
           created_at?: string
           diet_session_id?: string | null
           first_published_at?: string | null

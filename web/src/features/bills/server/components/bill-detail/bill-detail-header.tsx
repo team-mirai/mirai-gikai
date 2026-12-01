@@ -1,9 +1,13 @@
-import { MessageSquare } from "lucide-react";
+import { ChevronRight, MessageSquare } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_DIFFICULTY } from "@/features/bill-difficulty/shared/types";
+import { BillVersionLink } from "@/features/bill-difficulty/client/components/bill-version-link";
+import {
+  DEFAULT_DIFFICULTY,
+  type DifficultyLevelEnum,
+} from "@/features/bill-difficulty/shared/types";
 import { getInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
 import { routes } from "@/lib/routes";
 import { formatDateWithDots } from "@/lib/utils/date";
@@ -24,6 +28,8 @@ interface BillDetailHeaderProps {
   opinionCount?: number;
   /** 公開トピック数。1件以上ならトピック一覧への導線として件数を併記する。 */
   topicCount?: number;
+  /** 表示中の版。渡すと、もう一方の版へのリンクを出す（プレビューでは出さない） */
+  versionLevel?: DifficultyLevelEnum;
 }
 
 export async function BillDetailHeader({
@@ -31,6 +37,7 @@ export async function BillDetailHeader({
   hasInterviewConfig,
   opinionCount,
   topicCount,
+  versionLevel,
 }: BillDetailHeaderProps) {
   const displayTitle = bill.bill_content?.title;
   const reviewState = getArticleReviewState(bill);
@@ -96,7 +103,22 @@ export async function BillDetailHeader({
 
         <p className="text-sm text-muted-foreground font-medium mb-4">
           {bill.name}
+          {bill.common_name && `（通称：${bill.common_name}）`}
         </p>
+        {versionLevel && (
+          <div className="mb-4">
+            <BillVersionLink
+              billId={bill.id}
+              level={versionLevel === "hard" ? "normal" : "hard"}
+              className="inline-flex items-center gap-0.5 text-sm font-bold text-primary-accent hover:opacity-80"
+            >
+              {versionLevel === "hard"
+                ? "やさしい説明を読む"
+                : "専門用語を含む詳しい説明を読む"}
+              <ChevronRight className="size-4" />
+            </BillVersionLink>
+          </div>
+        )}
         {reviewState !== "reviewed" && (
           <div className="mb-4">
             <ReviewStateBanner

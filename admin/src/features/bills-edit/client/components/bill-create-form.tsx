@@ -28,6 +28,7 @@ export function BillCreateForm({ dietSessions }: BillCreateFormProps) {
     resolver: zodResolver(billCreateSchema),
     defaultValues: {
       name: "",
+      common_name: null,
       status: "preparing",
       originating_house: "HR",
       proposal_type: null,

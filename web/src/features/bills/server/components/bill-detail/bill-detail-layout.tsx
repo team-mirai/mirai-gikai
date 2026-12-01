@@ -21,11 +21,14 @@ import { BillVideosSection } from "./bill-videos-section";
 interface BillDetailLayoutProps {
   bill: BillWithContent;
   currentDifficulty: DifficultyLevelEnum;
+  /** もう一方の版（やさしい版・詳しい版）へのリンクを出す。公開ページだけで使う */
+  showVersionLink?: boolean;
 }
 
 export async function BillDetailLayout({
   bill,
   currentDifficulty,
+  showVersionLink,
 }: BillDetailLayoutProps) {
   const [
     interviewConfig,
@@ -62,6 +65,7 @@ export async function BillDetailLayout({
           hasInterviewConfig={interviewConfig != null}
           opinionCount={topicAnalysis?.total_opinions ?? 0}
           topicCount={topicAnalysis?.topics.length ?? 0}
+          versionLevel={showVersionLink ? currentDifficulty : undefined}
         />
         <Container>
           {/* 議案ステータス進捗 */}

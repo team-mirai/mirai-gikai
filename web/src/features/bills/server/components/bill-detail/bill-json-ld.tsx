@@ -1,6 +1,7 @@
 import "server-only";
+import type { DifficultyLevelEnum } from "@/features/bill-difficulty/shared/types";
+import { billDetailPathFor } from "@/features/bill-difficulty/shared/utils/bill-detail-path";
 import { env } from "@/lib/env";
-import { routes } from "@/lib/routes";
 import type { BillWithContent } from "../../../shared/types";
 import {
   buildBillJsonLd,
@@ -10,12 +11,13 @@ import { resolveBillShareImageUrl } from "../../../shared/utils/bill-share-image
 
 interface BillJsonLdProps {
   bill: BillWithContent;
+  level: DifficultyLevelEnum;
 }
 
-/** 議案詳細ページの構造化データ。正式名称を検索エンジンに明示する。 */
-export function BillJsonLd({ bill }: BillJsonLdProps) {
-  const jsonLd = buildBillJsonLd(bill, {
-    url: new URL(routes.billDetail(bill.id), env.webUrl).toString(),
+/** 議案詳細ページの構造化データ。正式名称・通称を検索エンジンに明示する。 */
+export function BillJsonLd({ bill, level }: BillJsonLdProps) {
+  const jsonLd = buildBillJsonLd(bill, level, {
+    url: new URL(billDetailPathFor(bill.id, level), env.webUrl).toString(),
     imageUrl: resolveBillShareImageUrl(bill, env.webUrl),
   });
 

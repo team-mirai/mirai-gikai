@@ -1,10 +1,15 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 import { useId, useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { setDifficultyLevel } from "../../server/actions/set-difficulty-level";
 import type { DifficultyLevelEnum } from "../../shared/types";
+import {
+  billDetailPathFor,
+  parseBillDetailPath,
+} from "../../shared/utils/bill-detail-path";
 import {
   saveScrollDistanceFromBottom,
   useRestoreScrollFromBottom,
@@ -23,8 +28,11 @@ export function DifficultySelector({
   scrollToTop,
   maintainScrollFromBottom,
 }: DifficultySelectorProps) {
-  const [selectedLevel, setSelectedLevel] =
-    useState<DifficultyLevelEnum>(currentLevel);
+  // 議案詳細は版ごとに URL が分かれているので、表示中の版をスイッチに映す
+  const billDetailPage = parseBillDetailPath(usePathname() ?? "");
+  const [selectedLevel, setSelectedLevel] = useState<DifficultyLevelEnum>(
+    billDetailPage?.level ?? currentLevel
+  );
   const uniqueId = useId();
   const [isChanging, setIsChanging] = useState(false);
 
@@ -47,6 +55,14 @@ export function DifficultySelector({
         saveScrollDistanceFromBottom();
       }
 
+      // 議案詳細ではその版の URL へ移る
+      if (billDetailPage) {
+        window.location.assign(
+          billDetailPathFor(billDetailPage.billId, newLevel)
+        );
+        return;
+      }
+
       // URLから ?difficulty パラメータを削除
       const url = new URL(window.location.href);
       if (url.searchParams.get("difficulty") !== null) {
@@ -62,7 +78,7 @@ export function DifficultySelector({
     } catch (error) {
       console.error("Failed to update difficulty level:", error);
       // エラーの場合は元に戻す
-      setSelectedLevel(currentLevel);
+      setSelectedLevel(billDetailPage?.level ?? currentLevel);
     } finally {
       setIsChanging(false);
     }

@@ -4,19 +4,19 @@ import type { BillWithContent } from "../../shared/types";
 import { createBillShareUrl, createShareMessage } from "./share";
 
 describe("createBillShareUrl", () => {
-  it("generates URL with origin, billId, and difficulty", () => {
+  it("generates the plain-version permalink for normal", () => {
     const url = createBillShareUrl("https://example.com", "bill-123", "normal");
-    expect(url).toBe("https://example.com/bills/bill-123?difficulty=normal");
+    expect(url).toBe("https://example.com/bills/bill-123");
   });
 
-  it("generates URL with hard difficulty", () => {
+  it("generates the detailed-version permalink for hard", () => {
     const url = createBillShareUrl("https://example.com", "bill-456", "hard");
-    expect(url).toBe("https://example.com/bills/bill-456?difficulty=hard");
+    expect(url).toBe("https://example.com/bills/bill-456/detailed");
   });
 
   it("handles origin without trailing slash", () => {
     const url = createBillShareUrl("http://localhost:3000", "abc", "normal");
-    expect(url).toBe("http://localhost:3000/bills/abc?difficulty=normal");
+    expect(url).toBe("http://localhost:3000/bills/abc");
   });
 });
 
