@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
 import { BillDetailLayout } from "@/features/bills/server/components/bill-detail/bill-detail-layout";
+import { BillJsonLd } from "@/features/bills/server/components/bill-detail/bill-json-ld";
 import { getBillById } from "@/features/bills/server/loaders/get-bill-by-id";
+import {
+  billSeoDescription,
+  billSeoTitle,
+} from "@/features/bills/shared/utils/bill-seo";
 import { resolveBillShareImageUrl } from "@/features/bills/shared/utils/bill-share-image";
 import { env } from "@/lib/env";
 import { routes } from "@/lib/routes";
@@ -25,19 +30,20 @@ export async function generateMetadata({
     };
   }
 
-  // bill_contentのsummaryがあればそれを使用、なければデフォルト値を使用
-  const description = bill.bill_content?.summary || "議案の詳細情報";
+  // 正式名称でも、わかりやすいタイトルでも検索に当たるよう両方を載せる
+  const title = billSeoTitle(bill);
+  const description = billSeoDescription(bill);
   const shareImageUrl = resolveBillShareImageUrl(bill, env.webUrl);
 
   return {
-    title: bill.name,
-    description: description,
+    title,
+    description,
     alternates: {
       canonical: routes.billDetail(bill.id),
     },
     openGraph: {
-      title: bill.name,
-      description: description,
+      title,
+      description,
       type: "article",
       publishedTime: bill.submitted_date ?? undefined,
       modifiedTime: bill.updated_at,
@@ -50,8 +56,8 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: bill.name,
-      description: description,
+      title,
+      description,
       images: [shareImageUrl],
     },
   };
@@ -69,9 +75,12 @@ export default async function BillDetailPage({ params }: BillDetailPageProps) {
   }
 
   return (
-    <BillDetailLayout
-      bill={billWithContent}
-      currentDifficulty={currentDifficulty}
-    />
+    <>
+      <BillJsonLd bill={billWithContent} />
+      <BillDetailLayout
+        bill={billWithContent}
+        currentDifficulty={currentDifficulty}
+      />
+    </>
   );
 }
