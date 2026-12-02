@@ -21,6 +21,7 @@ const makeBill = (
   proposal_type: "cabinet",
   shugiin_url: null,
   slug: null,
+  common_name: null,
   diet_session_id: null,
   first_published_at: null,
   publish_status: "published",

@@ -20,7 +20,7 @@ export async function fetchWithTimeout(
 export function extractFontUrlFromCss(css: string): string | null {
   return (
     css
-      .match(/src:\s*url\(([^)]+)\)\s*format\('(opentype|truetype)'\)/)?.[1]
+      .match(/src:\s*url\(([^()\s]+)\)\s*format\('(opentype|truetype)'\)/)?.[1]
       ?.replace(/^["']|["']$/g, "") ?? null
   );
 }

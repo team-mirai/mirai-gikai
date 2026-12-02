@@ -24,6 +24,7 @@ const baseBill: Bill = {
   share_thumbnail_url: null,
   shugiin_url: null,
   slug: null,
+  common_name: "テスト通称",
   status: "introduced",
   status_note: null,
   status_order: BILL_STATUS_ORDER.introduced,

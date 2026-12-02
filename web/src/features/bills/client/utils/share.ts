@@ -1,17 +1,18 @@
 import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
 import type { DifficultyLevelEnum } from "@/features/bill-difficulty/shared/types";
+import { billDetailPathFor } from "@/features/bill-difficulty/shared/utils/bill-detail-path";
 import { getOrigin } from "@/lib/utils/url";
 import type { BillWithContent } from "../../shared/types";
 
 /**
- * シェアURLを生成
+ * シェアURLを生成する。版（やさしい版・詳しい版）ごとのパーマリンクを使う
  */
 export function createBillShareUrl(
   origin: string,
   billId: string,
   difficulty: DifficultyLevelEnum
 ): string {
-  return `${origin}/bills/${billId}?difficulty=${difficulty}`;
+  return `${origin}${billDetailPathFor(billId, difficulty)}`;
 }
 
 /**
@@ -44,7 +45,12 @@ export async function getBillShareData(bill: BillWithContent) {
   const { origin, difficulty } = await getShareContext();
 
   return {
-    shareUrl: createBillShareUrl(origin, bill.id, difficulty),
+    // 表示中の説明の版をシェアする（版は URL で決まり、設定と違うことがある）
+    shareUrl: createBillShareUrl(
+      origin,
+      bill.id,
+      bill.bill_content?.difficulty_level ?? difficulty
+    ),
     shareMessage: createShareMessage(bill),
     // シェア用OGP画像を優先的に使用、なければ通常のサムネイル
     thumbnailUrl: bill.share_thumbnail_url || bill.thumbnail_url,

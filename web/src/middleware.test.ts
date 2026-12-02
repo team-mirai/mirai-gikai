@@ -1,8 +1,11 @@
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
+import { DIFFICULTY_COOKIE_NAME } from "./features/bill-difficulty/shared/types";
 import {
   isDevRoute,
   isHtmlAcceptHeader,
   isValidDifficultyLevel,
+  middleware,
   shouldApplyDifficultyCookie,
 } from "./middleware";
 
@@ -80,5 +83,35 @@ describe("isDevRoute", () => {
   it("その他のパスは対象外", () => {
     expect(isDevRoute("/")).toBe(false);
     expect(isDevRoute("/terms")).toBe(false);
+  });
+});
+
+describe("middleware（議案詳細の版の振り分け）", () => {
+  it("?difficulty= 付きの古い URL は、その版の URL へ恒久的に移す", async () => {
+    const res = await middleware(
+      new NextRequest("http://localhost/bills/b1?difficulty=hard")
+    );
+
+    expect(res.status).toBe(308);
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe(
+      "/bills/b1/detailed"
+    );
+    expect(new URL(res.headers.get("location") ?? "").search).toBe("");
+    // 版を選んだことは設定としても保存する
+    expect(res.headers.get("set-cookie")).toContain(
+      `${DIFFICULTY_COOKIE_NAME}=hard`
+    );
+  });
+
+  it("詳しい版を選んでいる人がやさしい版の URL に来たら、一時的に詳しい版へ送る", async () => {
+    const req = new NextRequest("http://localhost/bills/b1");
+    req.cookies.set(DIFFICULTY_COOKIE_NAME, "hard");
+
+    const res = await middleware(req);
+
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe(
+      "/bills/b1/detailed"
+    );
   });
 });

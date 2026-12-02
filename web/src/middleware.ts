@@ -4,6 +4,7 @@ import {
   DIFFICULTY_COOKIE_OPTIONS,
   type DifficultyLevelEnum,
 } from "./features/bill-difficulty/shared/types";
+import { resolveBillDetailRedirect } from "./features/bill-difficulty/shared/utils/bill-detail-path";
 import { isDifficultyLevel } from "./features/bill-difficulty/shared/utils/is-difficulty-level";
 import {
   createUnauthorizedResponse,
@@ -29,6 +30,11 @@ export async function middleware(request: NextRequest) {
     }
     return NextResponse.next();
   }
+
+  // 議案詳細は版（やさしい版・詳しい版）ごとに URL が分かれている。
+  // ?difficulty= 付きの古いURLや、詳しい版を選んでいる人をその版の URL へ送る
+  const billDetailRedirect = _redirectBillDetail(request);
+  if (billDetailRedirect) return billDetailRedirect;
 
   // Supabaseセッションをリフレッシュ（トークン期限切れ時に自動更新）
   const response = await updateSupabaseSession(request);
@@ -91,6 +97,23 @@ function _applyDifficultyCookie(
       DIFFICULTY_COOKIE_OPTIONS
     );
   }
+}
+
+function _redirectBillDetail(request: NextRequest): NextResponse | null {
+  const redirect = resolveBillDetailRedirect({
+    pathname: request.nextUrl.pathname,
+    difficultyParam: request.nextUrl.searchParams.get("difficulty"),
+    preferredLevel: request.cookies.get(DIFFICULTY_COOKIE_NAME)?.value,
+  });
+  if (!redirect) return null;
+
+  const url = request.nextUrl.clone();
+  url.pathname = redirect.pathname;
+  url.searchParams.delete("difficulty");
+  const response = NextResponse.redirect(url, redirect.permanent ? 308 : 307);
+  // ?difficulty= で版を選んだときは、これまでどおり設定としても保存する
+  _applyDifficultyCookie(request, response);
+  return response;
 }
 
 export function isHtmlAcceptHeader(accept: string): boolean {

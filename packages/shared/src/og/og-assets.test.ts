@@ -22,6 +22,11 @@ describe("extractFontUrlFromCss", () => {
     const css = "src: url(https://fonts.gstatic.com/s/c.woff2) format('woff2');";
     expect(extractFontUrlFromCss(css)).toBeNull();
   });
+
+  it("url( が大量に続く入力でも待たずに null を返す", () => {
+    const css = `src:url(${"src:url((".repeat(50_000)}`;
+    expect(extractFontUrlFromCss(css)).toBeNull();
+  });
 });
 
 describe("buildOgFontOptions", () => {

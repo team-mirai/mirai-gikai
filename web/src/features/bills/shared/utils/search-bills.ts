@@ -8,6 +8,7 @@ import type { BillTag } from "../types";
  */
 export type SearchableBill = {
   name: string;
+  common_name?: string | null;
   bill_content?: { title?: string | null; summary?: string | null };
   tags: readonly Pick<BillTag, "label">[];
 };
@@ -15,7 +16,7 @@ export type SearchableBill = {
 /**
  * 法案のキーワード検索（部分一致）。
  *
- * 正式名称・わかりやすいタイトル・要約・タグ名を対象にする。利用者は
+ * 正式名称・通称・わかりやすいタイトル・要約・タグ名を対象にする。利用者は
  * 「ガソリン税」のような通称や「暮らし」のようなカテゴリ名でも探すため、
  * 正式名称だけに当てると引っかからない。
  *
@@ -33,6 +34,7 @@ export function searchBills<T extends SearchableBill>(
   return bills.filter((bill) =>
     [
       bill.name,
+      bill.common_name,
       bill.bill_content?.title,
       bill.bill_content?.summary,
       ...bill.tags.map((tag) => tag.label),

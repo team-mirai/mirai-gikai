@@ -15,6 +15,13 @@ const billBaseSchema = z.object({
     .string()
     .min(1, "議案名は必須です")
     .max(200, "議案名は200文字以内で入力してください"),
+  common_name: z
+    .string()
+    .trim()
+    .max(100, "通称は100文字以内で入力してください")
+    .transform((val) => (val === "" ? null : val))
+    .nullable()
+    .optional(),
   status: z.enum([
     "preparing",
     "introduced",

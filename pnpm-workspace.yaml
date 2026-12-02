@@ -38,6 +38,9 @@ overrides:
   # next@15.5.29 pins postcss 8.4.31 (GHSA-6g55-p6wh-862q, GHSA-r28c-9q8g-f849).
   # Next 16 ships postcss 8.5, so 8.5 is compatible. Remove once next stops pinning a vulnerable postcss.
   postcss@<8.5.18: 8.5.34
-  # chevrotain@11 (web > streamdown > mermaid > langium) pins lodash-es 4.17.21 (GHSA-r5fr-rjxr-66jc).
-  # Remove once mermaid moves to chevrotain 12+, which drops lodash-es.
-  lodash-es@<4.18.0: 4.18.1
+  # @tailwindcss/typography@0.5.20 pins postcss-selector-parser 6.0.10 (GHSA-rj75-hqrm-r3gf).
+  # 6.1 is a same-major release. Remove once typography stops pinning a vulnerable version.
+  postcss-selector-parser@<6.1.5: 6.1.6
+  # refractor@3 (web > react-syntax-highlighter) pins prismjs ~1.27.0 (GHSA-x7hr-w5r2-h6wg).
+  # react-syntax-highlighter itself requires ^1.30.0. Remove once it moves to refractor 4+.
+  prismjs@<1.30.0: 1.30.0
