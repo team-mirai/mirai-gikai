@@ -4,15 +4,20 @@ import type { DifficultyLevelEnum } from "@/features/bill-difficulty/shared/type
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import type { BillWithContent } from "../../shared/types";
 import {
+  findBillIdsWithPublicInterview,
   findPublishedBillsWithContents,
   findTagsByBillIds,
-  findBillIdsWithPublicInterview,
 } from "../repositories/bill-repository";
 
-export async function getBills(): Promise<BillWithContent[]> {
+/**
+ * 公開中の議案を、その版の説明が用意されているものだけ取得する。
+ * `difficultyLevel` を省略すると利用者の設定（Cookie）に従う。
+ */
+export async function getBills(
+  difficultyLevel?: DifficultyLevelEnum
+): Promise<BillWithContent[]> {
   // キャッシュ外でcookiesにアクセス
-  const difficultyLevel = await getDifficultyLevel();
-  return _getCachedBills(difficultyLevel);
+  return _getCachedBills(difficultyLevel ?? (await getDifficultyLevel()));
 }
 
 const _getCachedBills = unstable_cache(

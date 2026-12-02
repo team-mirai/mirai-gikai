@@ -16,6 +16,10 @@ describe("isMainPage", () => {
     expect(isMainPage("/bills/abc-123")).toBe(true);
   });
 
+  it("returns true for the detailed version of a bill detail page", () => {
+    expect(isMainPage("/bills/abc-123/detailed")).toBe(true);
+  });
+
   it("returns false for a bill sub-page", () => {
     expect(isMainPage("/bills/abc-123/interview")).toBe(false);
   });

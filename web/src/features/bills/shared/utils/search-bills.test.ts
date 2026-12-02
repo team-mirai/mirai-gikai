@@ -5,6 +5,7 @@ function bill(
   id: string,
   overrides: {
     name?: string;
+    commonName?: string | null;
     title?: string | null;
     summary?: string | null;
     tags?: string[];
@@ -13,6 +14,7 @@ function bill(
   return {
     id,
     name: overrides.name ?? "揮発油税等の暫定税率の廃止等に関する法律案",
+    common_name: overrides.commonName ?? null,
     bill_content:
       overrides.title === null && overrides.summary === null
         ? undefined
@@ -29,6 +31,13 @@ const ids = (bills: { id: string }[]) => bills.map((b) => b.id);
 describe("searchBills", () => {
   it("正式名称に当てる", () => {
     expect(ids(searchBills([bill("a")], "揮発油税"))).toEqual(["a"]);
+  });
+
+  it("通称に当てる", () => {
+    const target = bill("a", { commonName: "ガソリン減税法案" });
+    expect(ids(searchBills([target, bill("b")], "ガソリン減税"))).toEqual([
+      "a",
+    ]);
   });
 
   it("わかりやすいタイトルに当てる", () => {

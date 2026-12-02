@@ -11,10 +11,19 @@ import {
 } from "../repositories/bill-repository";
 import { getBillContentWithDifficulty } from "./helpers/get-bill-content";
 
-export async function getBillById(id: string): Promise<BillWithContent | null> {
+/**
+ * 議案を取得する。
+ *
+ * `difficultyLevel` を渡すとその版の説明を返す（版ごとに URL が分かれた
+ * 議案詳細ページで使う）。省略すると利用者の設定（Cookie）に従う。
+ */
+export async function getBillById(
+  id: string,
+  difficultyLevel?: DifficultyLevelEnum
+): Promise<BillWithContent | null> {
   // キャッシュ外でcookiesにアクセス
-  const difficultyLevel = await getDifficultyLevel();
-  const bill = await _getCachedBillById(id, difficultyLevel);
+  const level = difficultyLevel ?? (await getDifficultyLevel());
+  const bill = await _getCachedBillById(id, level);
   // 賛否の予約公開はキャッシュ（10分）の外で判定し、公開日時ちょうどに切り替える
   return bill ? hideUnpublishedStance(bill, new Date()) : null;
 }

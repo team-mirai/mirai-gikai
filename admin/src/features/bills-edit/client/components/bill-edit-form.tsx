@@ -39,6 +39,7 @@ export function BillEditForm({
     resolver: zodResolver(billUpdateSchema),
     defaultValues: {
       name: bill.name,
+      common_name: bill.common_name,
       status: bill.status,
       originating_house: bill.originating_house,
       proposal_type: bill.proposal_type,

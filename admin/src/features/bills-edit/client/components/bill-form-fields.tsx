@@ -103,6 +103,27 @@ export function BillFormFields({
         )}
       />
 
+      <FormField
+        control={control}
+        name="common_name"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>通称</FormLabel>
+            <FormControl>
+              <Input
+                {...field}
+                value={field.value || ""}
+                placeholder="副首都法案"
+              />
+            </FormControl>
+            <FormDescription>
+              報道などで使われる呼び名です。議案ページに表示され、通称で検索した人にも見つかりやすくなります（最大100文字）
+            </FormDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <FormField
           control={control}

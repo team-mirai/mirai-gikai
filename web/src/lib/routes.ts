@@ -18,6 +18,8 @@ export const routes = {
   // ── 議案 ──────────────────────────────────────────
   billsList: () => "/bills" as const,
   billDetail: (billId: string) => `/bills/${billId}` as const,
+  /** 詳しい版（専門用語を含む説明）のパーマリンク。billDetail はやさしい版 */
+  billDetailDetailed: (billId: string) => `/bills/${billId}/detailed` as const,
   billOpinions: (billId: string) => `/bills/${billId}/opinions` as const,
   billTopics: (billId: string) => `/bills/${billId}/topics` as const,
   billTopicDetail: (billId: string, topicId: string, filter?: string) =>
