@@ -45,6 +45,25 @@ function joinTitleLines(title: string): string {
   return title.trim().replace(/\s*\n\s*/g, "");
 }
 
+/**
+ * 各行を元のタイトルの頭から順に照らし合わせ、改行を入れただけかを確かめる。
+ * 改行した位置の空白は消えてもよいが、行の中の空白が変わっていれば false
+ */
+function isSameTitleWithLineBreaks(title: string, lines: string[]): boolean {
+  const original = joinTitleLines(title);
+  let position = 0;
+  const skipWhitespace = () => {
+    while (/\s/.test(original[position] ?? "")) position++;
+  };
+  for (const line of lines.map((l) => l.trim()).filter(Boolean)) {
+    skipWhitespace();
+    if (!original.startsWith(line, position)) return false;
+    position += line.length;
+  }
+  skipWhitespace();
+  return position === original.length;
+}
+
 export type BreakingNewsTitleLineBreakResult =
   | { ok: true; title: string }
   | { ok: false; error: string };
@@ -57,15 +76,14 @@ export function acceptBreakingNewsTitleLines(
   title: string,
   lines: string[]
 ): BreakingNewsTitleLineBreakResult {
-  const joined = lines.join("\n");
-  if (joinTitleLines(joined) !== joinTitleLines(title)) {
+  if (!isSameTitleWithLineBreaks(title, lines)) {
     return {
       ok: false,
       error:
         "元のタイトルから文字が変わっています。改行の位置だけを変えてください",
     };
   }
-  const validation = validateBreakingNewsTitle(joined);
+  const validation = validateBreakingNewsTitle(lines.join("\n"));
   if (!validation.ok) return validation;
   return { ok: true, title: validation.lines.join("\n") };
 }

@@ -54,6 +54,19 @@ describe("acceptBreakingNewsTitleLines", () => {
     ).toEqual({ ok: true, title: "あ\nいうえ" });
   });
 
+  it("改行した位置の空白は、どちらの行に残っても消えても受け入れる", () => {
+    for (const lines of [
+      ["AI ", "法案"],
+      ["AI", " 法案"],
+      ["AI", "法案"],
+    ]) {
+      expect(acceptBreakingNewsTitleLines("AI 法案", lines)).toEqual({
+        ok: true,
+        title: "AI\n法案",
+      });
+    }
+  });
+
   it("行の中の空白が変わっていれば受け入れない", () => {
     expect(acceptBreakingNewsTitleLines("AI 法案", ["AI法案"]).ok).toBe(false);
   });

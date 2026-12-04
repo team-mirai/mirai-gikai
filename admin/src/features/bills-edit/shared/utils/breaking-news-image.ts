@@ -129,17 +129,23 @@ export function suggestBreakingNewsTitleLines(title: string): string {
   if (regular.length <= BREAKING_NEWS_TITLE_REGULAR_MAX_LINES) {
     return regular.join("\n");
   }
-  // 小さい文字の幅で折り返すと2行に収まり、大きい文字の判定で弾かれることがある。
-  // 判定を通るまで折り返す幅を少しずつ狭める
+  // 小さい文字の幅で折り返すと2行に収まって大きい文字の判定で弾かれたり、
+  // 読点で切ったせいで4行になったりする。判定を通るまで、幅を狭めたり読点を使わずに折り返したりする
   const compactMaxEm = breakingNewsTitleMaxEm(BREAKING_NEWS_TITLE_MAX_LINES);
   for (let maxEm = compactMaxEm; maxEm > compactMaxEm / 2; maxEm -= 0.5) {
-    const lines = wrapTitle(trimmed, maxEm).join("\n");
-    if (validateBreakingNewsTitle(lines).ok) return lines;
+    for (const breakAtPunctuation of [true, false]) {
+      const lines = wrapTitle(trimmed, maxEm, breakAtPunctuation).join("\n");
+      if (validateBreakingNewsTitle(lines).ok) return lines;
+    }
   }
   return wrapTitle(trimmed, compactMaxEm).join("\n");
 }
 
-function wrapTitle(title: string, maxEm: number): string[] {
+function wrapTitle(
+  title: string,
+  maxEm: number,
+  breakAtPunctuation = true
+): string[] {
   const lines: string[] = [];
   let current: string[] = [];
   for (const char of title) {
@@ -147,7 +153,9 @@ function wrapTitle(title: string, maxEm: number): string[] {
       current.length > 0 &&
       estimateLineWidthInEm(current.join("") + char) > maxEm
     ) {
-      const breakAt = current.findLastIndex((c) => LINE_BREAK_AFTER.test(c));
+      const breakAt = breakAtPunctuation
+        ? current.findLastIndex((c) => LINE_BREAK_AFTER.test(c))
+        : -1;
       const cut = breakAt >= current.length / 2 ? breakAt + 1 : current.length;
       lines.push(current.slice(0, cut).join("").trim());
       current = current.slice(cut);

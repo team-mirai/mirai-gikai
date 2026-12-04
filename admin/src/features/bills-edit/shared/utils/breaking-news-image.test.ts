@@ -129,6 +129,16 @@ describe("suggestBreakingNewsTitleLines", () => {
     ).toBe(true);
   });
 
+  it("読点で切ると4行になるときは、読点を使わずに3行へ折り返す", () => {
+    const title = `${"あ".repeat(11)}、${"い".repeat(51)}`;
+    const lines = suggestBreakingNewsTitleLines(title);
+    expect(lines.split("\n")).toHaveLength(3);
+    expect(lines.replaceAll("\n", "")).toBe(title);
+    expect(
+      parseBreakingNewsImageInput({ ...VALID_PARAMS, title: lines }).ok
+    ).toBe(true);
+  });
+
   it("短いタイトルはそのまま", () => {
     expect(suggestBreakingNewsTitleLines("  短い法案 ")).toBe("短い法案");
   });
