@@ -1,9 +1,9 @@
 "use client";
 
 import type { BillProposalType } from "@mirai-gikai/shared/bill-proposal-type/labels";
-import { Download } from "lucide-react";
+import { Download, Loader2, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +21,7 @@ import {
   HOUSE_LABELS,
   type OriginatingHouse,
 } from "@/features/bills/shared/types";
+import { suggestBreakingNewsTitleLineBreaksAction } from "../../server/actions/suggest-breaking-news-title-line-breaks";
 import {
   BREAKING_NEWS_RESULTS,
   BREAKING_NEWS_TITLE_MAX_LINES,
@@ -57,9 +58,6 @@ export function BreakingNewsImageGenerator({
 }: BreakingNewsImageGeneratorProps) {
   const [result, setResult] = useState<BreakingNewsResult>("可決");
   const [reachedStep, setReachedStep] = useState(defaultReachedStep("可決"));
-  const [date, setDate] = useState(() =>
-    new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" })
-  );
   const [place, setPlace] = useState(
     `${HOUSE_LABELS[originatingHouse]} 本会議`
   );
@@ -69,6 +67,8 @@ export function BreakingNewsImageGenerator({
   const [includeStance, setIncludeStance] = useState(publishedStance !== null);
   const [imagePath, setImagePath] = useState<string | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
+  const [lineBreakError, setLineBreakError] = useState<string | null>(null);
+  const [isBreakingLines, startLineBreak] = useTransition();
 
   const stepLabels = buildBreakingNewsStepLabels(originatingHouse);
   const validation = parseBreakingNewsImageInput({
@@ -76,7 +76,6 @@ export function BreakingNewsImageGenerator({
     proposalType,
     result,
     reachedStep: String(reachedStep),
-    date,
     place,
     title,
     includeStance,
@@ -97,7 +96,6 @@ export function BreakingNewsImageGenerator({
           billId,
           result,
           reachedStep,
-          date,
           place,
           title,
           includeStance,
@@ -105,13 +103,27 @@ export function BreakingNewsImageGenerator({
       );
     }, PREVIEW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [isValid, billId, result, reachedStep, date, place, title, includeStance]);
+  }, [isValid, billId, result, reachedStep, place, title, includeStance]);
 
   const handleResultChange = (value: string) => {
     const next = BREAKING_NEWS_RESULTS.find((r) => r === value);
     if (!next) return;
     setResult(next);
     setReachedStep(defaultReachedStep(next));
+  };
+
+  const handleLineBreak = () => {
+    setLineBreakError(null);
+    startLineBreak(async () => {
+      const response = await suggestBreakingNewsTitleLineBreaksAction({
+        title,
+      });
+      if ("error" in response) {
+        setLineBreakError(response.error);
+        return;
+      }
+      setTitle(response.title);
+    });
   };
 
   return (
@@ -165,16 +177,6 @@ export function BreakingNewsImageGenerator({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="breaking-news-date">日付</Label>
-            <Input
-              id="breaking-news-date"
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
             <Label htmlFor="breaking-news-place">場所</Label>
             <Input
               id="breaking-news-place"
@@ -186,17 +188,38 @@ export function BreakingNewsImageGenerator({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="breaking-news-title">タイトル</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="breaking-news-title">タイトル</Label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleLineBreak}
+              disabled={isBreakingLines || title.trim().length === 0}
+            >
+              {isBreakingLines ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4 mr-2" />
+              )}
+              AIで改行を整える
+            </Button>
+          </div>
           <Textarea
             id="breaking-news-title"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
+            disabled={isBreakingLines}
             className="min-h-[80px]"
           />
           <p className="text-sm text-muted-foreground">
             初期値は「ふつう」のタイトルです。改行した位置で折り返します（
-            {BREAKING_NEWS_TITLE_MAX_LINES}行まで）。
+            {BREAKING_NEWS_TITLE_MAX_LINES}
+            行まで。3行のときは文字を小さくします）。
           </p>
+          {lineBreakError && (
+            <p className="text-sm text-destructive">{lineBreakError}</p>
+          )}
         </div>
 
         <div className="flex items-start gap-3">
@@ -245,7 +268,7 @@ export function BreakingNewsImageGenerator({
 
         {imagePath && !previewFailed ? (
           <Button asChild variant="outline">
-            <a href={imagePath} download={`sokuho_${result}_${date}.png`}>
+            <a href={imagePath} download={`sokuho_${result}.png`}>
               <Download className="h-4 w-4 mr-2" />
               画像をダウンロード
             </a>

@@ -47,7 +47,7 @@ export function registerBillMilestoneTools(server: McpServer): void {
     {
       title: "法案の速報画像を作成",
       description:
-        "法案の速報画像（PNG、X 投稿用）を作り、MCP の image content で返す。画像に日付は入れない。result は結果（成立 / 可決 / 否決 / 廃案）、reachedStep はどこまで進んだか（0 始まりの段番号。段は 提出 → 先議院 → 後議院 → 成立 の4段。成立なら 3、それ以外は 0〜2）、place は場所（例: 衆議院本会議、30文字以内、省略可）、title は画像のタイトル（改行で最大2行、1行が長すぎるとエラー）、includeStance はチームみらいの賛否を入れるか（DB で公開中の賛否だけを使う。公開中の賛否が無いのに true ならエラー）。失敗したときは isError=true と理由のテキスト（入力が不正 / 法案が無い / フォントを読み込めない）を返す。",
+        "法案の速報画像（PNG、X 投稿用）を作り、MCP の image content で返す。result は結果（成立 / 可決 / 否決 / 廃案）、reachedStep はどこまで進んだか（0 始まりの段番号。段は 提出 → 先議院 → 後議院 → 成立 の4段。成立なら 3、それ以外は 0〜2）、place は場所（例: 衆議院本会議、30文字以内、省略可）、title は画像のタイトル（改行で最大3行、3行なら文字を小さくする。1行が長すぎるとエラー）、includeStance はチームみらいの賛否を入れるか（DB で公開中の賛否だけを使う。公開中の賛否が無いのに true ならエラー）。失敗したときは isError=true と理由のテキスト（入力が不正 / 法案が無い / フォントを読み込めない）を返す。",
       inputSchema: {
         billId: z.string().uuid(),
         result: z.enum(BREAKING_NEWS_RESULTS),
@@ -63,7 +63,6 @@ export function registerBillMilestoneTools(server: McpServer): void {
         result,
         // service は画像 API のクエリ文字列と同じ形で受け取り、検証する
         reachedStep: String(reachedStep),
-        date: null,
         place: place ?? null,
         title,
         includeStance,

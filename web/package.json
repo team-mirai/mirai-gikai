@@ -38,7 +38,7 @@
     "@scalar/api-reference-react": "^0.9.54",
     "@supabase/ssr": "^0.12.0",
     "@vercel/speed-insights": "^1.2.0",
-    "ai": "^6.0.3",
+    "ai": "^6.0.340",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "embla-carousel-react": "^8.6.0",
@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@next/third-parties": "15.5.29",
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/typography": "^0.5.16",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
@@ -83,7 +83,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "@vitest/ui": "^4.1.12",
     "jsdom": "^28.1.0",
-    "tailwindcss": "^4",
+    "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.3.8",
     "typescript": "^5",
     "vitest": "^4.0.0"

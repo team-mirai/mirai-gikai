@@ -28,7 +28,6 @@ export async function GET(request: Request) {
       billId,
       result: searchParams.get("result"),
       reachedStep: searchParams.get("reachedStep"),
-      date: searchParams.get("date"),
       place: searchParams.get("place"),
       title: searchParams.get("title"),
       includeStance: searchParams.get("stance") === "1",

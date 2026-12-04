@@ -12,7 +12,8 @@ export const SHARE_IMAGE_TITLE_LEFT = 136;
 export const SHARE_IMAGE_TITLE_OFFSET_Y = -7;
 export const SHARE_IMAGE_TITLE_MAX_WIDTH = 1560;
 
-const HALF_WIDTH_RATIO = 0.65;
+/** 半角文字は全角の何文字分として数えるか */
+export const HALF_WIDTH_RATIO = 0.65;
 
 export function splitShareImageTitle(title: string): string[] {
   return title
