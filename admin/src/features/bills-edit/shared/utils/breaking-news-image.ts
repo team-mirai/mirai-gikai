@@ -17,10 +17,44 @@ export type BreakingNewsResult = (typeof BREAKING_NEWS_RESULTS)[number];
 /** 否決・廃案は「止まった段」に×を付ける */
 const STOPPED_RESULTS: readonly BreakingNewsResult[] = ["否決", "廃案"];
 
-export const BREAKING_NEWS_TITLE_MAX_LINES = 2;
-export const BREAKING_NEWS_TITLE_FONT_SIZE = 72;
+/** この行数までは大きい文字で、超えたら小さい文字で載せる */
+export const BREAKING_NEWS_TITLE_REGULAR_MAX_LINES = 2;
+export const BREAKING_NEWS_TITLE_MAX_LINES = 3;
 export const BREAKING_NEWS_TITLE_MAX_WIDTH = 1290;
-export const BREAKING_NEWS_META_MAX_LENGTH = 30;
+export const BREAKING_NEWS_PLACE_MAX_LENGTH = 30;
+
+type BreakingNewsTitleLayout = {
+  fontSize: number;
+  lineHeight: number;
+  top: number;
+};
+
+const REGULAR_TITLE_LAYOUT: BreakingNewsTitleLayout = {
+  fontSize: 72,
+  lineHeight: 102,
+  top: 510,
+};
+// 行が多いときは文字を小さくし、少し上から始めて下の賛否の行にかからないようにする
+const COMPACT_TITLE_LAYOUT: BreakingNewsTitleLayout = {
+  fontSize: 58,
+  lineHeight: 80,
+  top: 494,
+};
+
+export function breakingNewsTitleLayout(
+  lineCount: number
+): BreakingNewsTitleLayout {
+  return lineCount <= BREAKING_NEWS_TITLE_REGULAR_MAX_LINES
+    ? REGULAR_TITLE_LAYOUT
+    : COMPACT_TITLE_LAYOUT;
+}
+
+/** その行数のときに1行へ入る幅（フォントサイズ何文字分か） */
+export function breakingNewsTitleMaxEm(lineCount: number): number {
+  return (
+    BREAKING_NEWS_TITLE_MAX_WIDTH / breakingNewsTitleLayout(lineCount).fontSize
+  );
+}
 
 export type BreakingNewsStepState = "done" | "stopped" | "todo";
 
@@ -79,35 +113,36 @@ export function isPositiveBreakingNewsResult(
   return !STOPPED_RESULTS.includes(result);
 }
 
-/** "2026-11-06" → "2026年11月6日" */
-export function formatBreakingNewsDate(date: string): string | null {
-  const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return null;
-  const [year, month, day] = match.slice(1).map(Number);
-  const parsed = new Date(Date.UTC(year, month - 1, day));
-  if (
-    parsed.getUTCFullYear() !== year ||
-    parsed.getUTCMonth() !== month - 1 ||
-    parsed.getUTCDate() !== day
-  ) {
-    return null;
-  }
-  return `${year}年${month}月${day}日`;
-}
-
 const LINE_BREAK_AFTER = /[、。・ 　]/;
 
 /**
  * 改行が無いタイトルを、画像の幅に収まる位置で折り返した初期値にする。
- * 行の後半に読点などがあれば、そこで折り返す
+ * 行の後半に読点などがあれば、そこで折り返す。大きい文字で収まらなければ小さい文字で折り返す
  */
 export function suggestBreakingNewsTitleLines(title: string): string {
   const trimmed = title.trim();
   if (trimmed.includes("\n")) return trimmed;
-  const maxEm = BREAKING_NEWS_TITLE_MAX_WIDTH / BREAKING_NEWS_TITLE_FONT_SIZE;
+  const regular = wrapTitle(
+    trimmed,
+    breakingNewsTitleMaxEm(BREAKING_NEWS_TITLE_REGULAR_MAX_LINES)
+  );
+  if (regular.length <= BREAKING_NEWS_TITLE_REGULAR_MAX_LINES) {
+    return regular.join("\n");
+  }
+  // 小さい文字の幅で折り返すと2行に収まり、大きい文字の判定で弾かれることがある。
+  // 判定を通るまで折り返す幅を少しずつ狭める
+  const compactMaxEm = breakingNewsTitleMaxEm(BREAKING_NEWS_TITLE_MAX_LINES);
+  for (let maxEm = compactMaxEm; maxEm > compactMaxEm / 2; maxEm -= 0.5) {
+    const lines = wrapTitle(trimmed, maxEm).join("\n");
+    if (validateBreakingNewsTitle(lines).ok) return lines;
+  }
+  return wrapTitle(trimmed, compactMaxEm).join("\n");
+}
+
+function wrapTitle(title: string, maxEm: number): string[] {
   const lines: string[] = [];
   let current: string[] = [];
-  for (const char of trimmed) {
+  for (const char of title) {
     if (
       current.length > 0 &&
       estimateLineWidthInEm(current.join("") + char) > maxEm
@@ -120,7 +155,7 @@ export function suggestBreakingNewsTitleLines(title: string): string {
     current.push(char);
   }
   if (current.length > 0) lines.push(current.join("").trim());
-  return lines.join("\n");
+  return lines;
 }
 
 /** 画像に入れるチームみらいの賛否。色はみらい議会の賛否バッジに合わせる */
@@ -149,10 +184,42 @@ export type BreakingNewsImageInput = {
   steps: BreakingNewsStep[];
   /** 閣法か議員立法か。種類が未設定なら null（画像に出さない） */
   proposalTypeLabel: string | null;
-  meta: string;
+  /** 場所（例: 衆議院 本会議）。空なら画像に出さない */
+  place: string;
   titleLines: string[];
   stance: BreakingNewsStance | null;
 };
+
+export type BreakingNewsTitleValidation =
+  | { ok: true; lines: string[] }
+  | { ok: false; error: string };
+
+/** 改行で区切ったタイトルが、行数・行の幅とも画像に収まるかを確かめる */
+export function validateBreakingNewsTitle(
+  title: string
+): BreakingNewsTitleValidation {
+  const lines = splitShareImageTitle(title);
+  if (lines.length === 0) {
+    return { ok: false, error: "タイトルを入力してください" };
+  }
+  if (lines.length > BREAKING_NEWS_TITLE_MAX_LINES) {
+    return {
+      ok: false,
+      error: `タイトルは${BREAKING_NEWS_TITLE_MAX_LINES}行以内にしてください`,
+    };
+  }
+  const maxEm = breakingNewsTitleMaxEm(lines.length);
+  const overflowIndex = lines.findIndex(
+    (line) => estimateLineWidthInEm(line) > maxEm
+  );
+  if (overflowIndex !== -1) {
+    return {
+      ok: false,
+      error: `タイトルの${overflowIndex + 1}行目が長すぎて画像に収まりません。改行を入れてください`,
+    };
+  }
+  return { ok: true, lines };
+}
 
 export type BreakingNewsImageValidation =
   | ({ ok: true } & BreakingNewsImageInput)
@@ -163,7 +230,6 @@ export function parseBreakingNewsImageInput(params: {
   proposalType: BillProposalType | null;
   result: string | null;
   reachedStep: string | null;
-  date: string | null;
   place: string | null;
   title: string | null;
   includeStance: boolean;
@@ -185,13 +251,11 @@ export function parseBreakingNewsImageInput(params: {
     return { ok: false, error: "結果と進み具合の組み合わせが合っていません" };
   }
 
-  const date = params.date ? formatBreakingNewsDate(params.date) : "";
-  if (date === null) return { ok: false, error: "日付が不正です" };
   const place = (params.place ?? "").trim();
-  if ([...place].length > BREAKING_NEWS_META_MAX_LENGTH) {
+  if ([...place].length > BREAKING_NEWS_PLACE_MAX_LENGTH) {
     return {
       ok: false,
-      error: `場所は${BREAKING_NEWS_META_MAX_LENGTH}文字以内にしてください`,
+      error: `場所は${BREAKING_NEWS_PLACE_MAX_LENGTH}文字以内にしてください`,
     };
   }
 
@@ -202,26 +266,8 @@ export function parseBreakingNewsImageInput(params: {
     };
   }
 
-  const titleLines = splitShareImageTitle(params.title ?? "");
-  if (titleLines.length === 0) {
-    return { ok: false, error: "タイトルを入力してください" };
-  }
-  if (titleLines.length > BREAKING_NEWS_TITLE_MAX_LINES) {
-    return {
-      ok: false,
-      error: `タイトルは${BREAKING_NEWS_TITLE_MAX_LINES}行以内にしてください`,
-    };
-  }
-  const maxEm = BREAKING_NEWS_TITLE_MAX_WIDTH / BREAKING_NEWS_TITLE_FONT_SIZE;
-  const overflowIndex = titleLines.findIndex(
-    (line) => estimateLineWidthInEm(line) > maxEm
-  );
-  if (overflowIndex !== -1) {
-    return {
-      ok: false,
-      error: `タイトルの${overflowIndex + 1}行目が長すぎて画像に収まりません。改行を入れてください`,
-    };
-  }
+  const title = validateBreakingNewsTitle(params.title ?? "");
+  if (!title.ok) return title;
 
   return {
     ok: true,
@@ -234,8 +280,8 @@ export function parseBreakingNewsImageInput(params: {
     proposalTypeLabel: params.proposalType
       ? BILL_PROPOSAL_TYPE_LABELS[params.proposalType]
       : null,
-    meta: [date, place].filter(Boolean).join("｜"),
-    titleLines,
+    place,
+    titleLines: title.lines,
     stance: params.includeStance ? params.publishedStance : null,
   };
 }
@@ -244,7 +290,6 @@ export function buildBreakingNewsImagePath(params: {
   billId: string;
   result: BreakingNewsResult;
   reachedStep: number;
-  date: string;
   place: string;
   title: string;
   includeStance: boolean;
@@ -253,7 +298,6 @@ export function buildBreakingNewsImagePath(params: {
     billId: params.billId,
     result: params.result,
     reachedStep: String(params.reachedStep),
-    date: params.date,
     place: params.place,
     title: params.title,
     stance: params.includeStance ? "1" : "0",
