@@ -8,11 +8,11 @@ import {
 } from "@mirai-gikai/shared/og/assets";
 import { ImageResponse } from "next/og";
 import {
-  BREAKING_NEWS_TITLE_FONT_SIZE,
   BREAKING_NEWS_TITLE_MAX_WIDTH,
   type BreakingNewsImageInput,
   type BreakingNewsStance,
   type BreakingNewsStepState,
+  breakingNewsTitleLayout,
   isPositiveBreakingNewsResult,
 } from "../../shared/utils/breaking-news-image";
 import {
@@ -59,8 +59,6 @@ const PILL = { top: 104, height: 76 } as const;
 const RESULT = { top: 168, fontSize: 230 } as const;
 const STEPS = { left: 720, right: 1396, centerY: 300, radius: 26 } as const;
 const ACCENT_BAR_TOP = 458;
-const TITLE_TOP = 510;
-const TITLE_LINE_HEIGHT = 102;
 const FOOTER_TOP = 800;
 const STANCE_ROW = { top: 752, height: 72 } as const;
 
@@ -181,6 +179,7 @@ export async function renderBreakingNewsImage(params: {
   const frame = SHARE_IMAGE_FRAME;
   const tab = SHARE_IMAGE_TAB;
   const logoBox = SHARE_IMAGE_LOGO;
+  const titleLayout = breakingNewsTitleLayout(input.titleLines.length);
   const color = isPositiveBreakingNewsResult(input.result)
     ? POSITIVE_COLOR
     : TEXT_COLOR;
@@ -235,27 +234,10 @@ export async function renderBreakingNewsImage(params: {
           alignItems: "center",
         }}
       >
-        <div
-          style={{
-            height: PILL.height,
-            paddingLeft: 34,
-            paddingRight: 30,
-            display: "flex",
-            alignItems: "center",
-            borderRadius: PILL.height / 2,
-            border: `3px solid ${TEXT_COLOR}`,
-            backgroundImage: GRADIENT,
-            fontSize: 44,
-            fontWeight: BLACK,
-            letterSpacing: "0.1em",
-          }}
-        >
-          速報
-        </div>
         {input.proposalTypeLabel && (
           <div
             style={{
-              marginLeft: 20,
+              marginRight: 30,
               height: PILL.height,
               paddingLeft: 28,
               paddingRight: 28,
@@ -272,16 +254,9 @@ export async function renderBreakingNewsImage(params: {
             {input.proposalTypeLabel}
           </div>
         )}
-        {input.meta && (
-          <div
-            style={{
-              marginLeft: 30,
-              display: "flex",
-              fontSize: 44,
-              fontWeight: BOLD,
-            }}
-          >
-            {input.meta}
+        {input.place && (
+          <div style={{ display: "flex", fontSize: 44, fontWeight: BOLD }}>
+            {input.place}
           </div>
         )}
       </div>
@@ -318,14 +293,14 @@ export async function renderBreakingNewsImage(params: {
       <div
         style={{
           position: "absolute",
-          top: TITLE_TOP,
+          top: titleLayout.top,
           left: LEFT,
           width: BREAKING_NEWS_TITLE_MAX_WIDTH,
           display: "flex",
           flexDirection: "column",
-          fontSize: BREAKING_NEWS_TITLE_FONT_SIZE,
+          fontSize: titleLayout.fontSize,
           fontWeight: BOLD,
-          lineHeight: `${TITLE_LINE_HEIGHT}px`,
+          lineHeight: `${titleLayout.lineHeight}px`,
           letterSpacing: `${SHARE_IMAGE_TITLE_LETTER_SPACING_EM}em`,
         }}
       >

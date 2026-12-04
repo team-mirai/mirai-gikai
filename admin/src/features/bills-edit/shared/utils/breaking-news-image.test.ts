@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  breakingNewsTitleLayout,
   buildBreakingNewsImagePath,
   buildBreakingNewsStepLabels,
   buildBreakingNewsSteps,
   defaultReachedStep,
-  formatBreakingNewsDate,
   isPositiveBreakingNewsResult,
   isReachedStepAllowed,
   parseBreakingNewsImageInput,
@@ -17,7 +17,6 @@ const VALID_PARAMS = {
   proposalType: "cabinet" as const,
   result: "可決",
   reachedStep: "1",
-  date: "2026-11-06",
   place: "衆議院 本会議",
   title: "飲食料品の消費税を2年間1%にし、\n中低所得の働く人に支援金を配る法案",
   includeStance: false,
@@ -86,21 +85,6 @@ describe("isPositiveBreakingNewsResult", () => {
   });
 });
 
-describe("formatBreakingNewsDate", () => {
-  it("YYYY-MM-DD を和文の日付にする", () => {
-    expect(formatBreakingNewsDate("2026-11-06")).toBe("2026年11月6日");
-  });
-
-  it("形式が違えば null", () => {
-    expect(formatBreakingNewsDate("2026/11/06")).toBeNull();
-  });
-
-  it("暦に無い日付なら null", () => {
-    expect(formatBreakingNewsDate("2026-02-30")).toBeNull();
-    expect(formatBreakingNewsDate("2026-13-01")).toBeNull();
-  });
-});
-
 describe("isReachedStepAllowed", () => {
   it("成立は最後の段だけ、それ以外は最後の段より手前だけ", () => {
     expect(isReachedStepAllowed("成立", 3, 4)).toBe(true);
@@ -120,6 +104,39 @@ describe("suggestBreakingNewsTitleLines", () => {
     ).toBe(
       "飲食料品の消費税を2年間1%にし、\n中低所得の働く人に支援金を配る法案"
     );
+  });
+
+  it("2行に収まらなければ3行用の小さい文字の幅で折り返す", () => {
+    const title =
+      "防災庁設置法案及び災害対策基本法等の一部を改正する法律案、ならびに関連する復興施策の推進に関する法律案";
+    const lines = suggestBreakingNewsTitleLines(title).split("\n");
+    expect(lines).toHaveLength(3);
+    expect(lines.join("")).toBe(title);
+    const parsed = parseBreakingNewsImageInput({
+      ...VALID_PARAMS,
+      title: lines.join("\n"),
+    });
+    expect(parsed.ok).toBe(true);
+  });
+
+  it("小さい文字で2行に収まってしまう長さでも、画像に入る折り返しにする", () => {
+    const title = "あ".repeat(35);
+    const lines = suggestBreakingNewsTitleLines(title);
+    expect(lines.split("\n")).toHaveLength(3);
+    expect(lines.replaceAll("\n", "")).toBe(title);
+    expect(
+      parseBreakingNewsImageInput({ ...VALID_PARAMS, title: lines }).ok
+    ).toBe(true);
+  });
+
+  it("読点で切ると4行になるときは、読点を使わずに3行へ折り返す", () => {
+    const title = `${"あ".repeat(11)}、${"い".repeat(51)}`;
+    const lines = suggestBreakingNewsTitleLines(title);
+    expect(lines.split("\n")).toHaveLength(3);
+    expect(lines.replaceAll("\n", "")).toBe(title);
+    expect(
+      parseBreakingNewsImageInput({ ...VALID_PARAMS, title: lines }).ok
+    ).toBe(true);
   });
 
   it("短いタイトルはそのまま", () => {
@@ -145,7 +162,7 @@ describe("parseBreakingNewsImageInput", () => {
         { label: "成立", state: "todo" },
       ],
       proposalTypeLabel: "閣法",
-      meta: "2026年11月6日｜衆議院 本会議",
+      place: "衆議院 本会議",
       titleLines: [
         "飲食料品の消費税を2年間1%にし、",
         "中低所得の働く人に支援金を配る法案",
@@ -199,13 +216,12 @@ describe("parseBreakingNewsImageInput", () => {
     });
   });
 
-  it("日付と場所は空でもよい", () => {
+  it("場所は空でもよい", () => {
     const parsed = parseBreakingNewsImageInput({
       ...VALID_PARAMS,
-      date: "",
       place: " ",
     });
-    expect(parsed.ok && parsed.meta).toBe("");
+    expect(parsed.ok && parsed.place).toBe("");
   });
 
   it("想定外の結果はエラー", () => {
@@ -235,12 +251,6 @@ describe("parseBreakingNewsImageInput", () => {
     });
   });
 
-  it("日付の形式が違えばエラー", () => {
-    expect(
-      parseBreakingNewsImageInput({ ...VALID_PARAMS, date: "11月6日" })
-    ).toEqual({ ok: false, error: "日付が不正です" });
-  });
-
   it("場所が長すぎるとエラー", () => {
     expect(
       parseBreakingNewsImageInput({ ...VALID_PARAMS, place: "あ".repeat(31) })
@@ -248,13 +258,38 @@ describe("parseBreakingNewsImageInput", () => {
     ).toBe(false);
   });
 
-  it("タイトルが空・3行以上・幅超えならエラー", () => {
+  it("タイトルは3行まで入り、3行なら1行に入る文字が増える", () => {
+    const line = "あ".repeat(21);
+    const parsed = parseBreakingNewsImageInput({
+      ...VALID_PARAMS,
+      title: `${line}\n${line}\n${line}`,
+    });
+    expect(parsed.ok && parsed.titleLines).toEqual([line, line, line]);
+    expect(
+      parseBreakingNewsImageInput({
+        ...VALID_PARAMS,
+        title: `${line}\n${line}`,
+      }).ok
+    ).toBe(false);
+  });
+
+  it("タイトルが空・4行以上・幅超えならエラー", () => {
     expect(parseBreakingNewsImageInput({ ...VALID_PARAMS, title: "" })).toEqual(
       { ok: false, error: "タイトルを入力してください" }
     );
     expect(
-      parseBreakingNewsImageInput({ ...VALID_PARAMS, title: "あ\nい\nう" })
-    ).toEqual({ ok: false, error: "タイトルは2行以内にしてください" });
+      parseBreakingNewsImageInput({ ...VALID_PARAMS, title: "あ\nい\nう\nえ" })
+    ).toEqual({ ok: false, error: "タイトルは3行以内にしてください" });
+    expect(
+      parseBreakingNewsImageInput({
+        ...VALID_PARAMS,
+        title: `あ\nい\n${"う".repeat(22)}`,
+      })
+    ).toEqual({
+      ok: false,
+      error:
+        "タイトルの3行目が長すぎて画像に収まりません。改行を入れてください",
+    });
     expect(
       parseBreakingNewsImageInput({ ...VALID_PARAMS, title: "あ".repeat(18) })
     ).toEqual({
@@ -262,6 +297,24 @@ describe("parseBreakingNewsImageInput", () => {
       error:
         "タイトルの1行目が長すぎて画像に収まりません。改行を入れてください",
     });
+  });
+});
+
+describe("breakingNewsTitleLayout", () => {
+  it("3行のときは2行までより文字を小さく、行間を詰める", () => {
+    const regular = breakingNewsTitleLayout(2);
+    const compact = breakingNewsTitleLayout(3);
+    expect(breakingNewsTitleLayout(1)).toEqual(regular);
+    expect(compact.fontSize).toBeLessThan(regular.fontSize);
+    expect(compact.lineHeight).toBeLessThan(regular.lineHeight);
+  });
+
+  it("3行にしても2行のときより下にはみ出さない", () => {
+    const bottom = (lineCount: number) => {
+      const layout = breakingNewsTitleLayout(lineCount);
+      return layout.top + layout.lineHeight * lineCount;
+    };
+    expect(bottom(3)).toBeLessThanOrEqual(bottom(2) + 40);
   });
 });
 
@@ -307,7 +360,6 @@ describe("buildBreakingNewsImagePath", () => {
       billId: "bill-1",
       result: "成立",
       reachedStep: 3,
-      date: "2026-11-06",
       place: "参議院 本会議",
       title: "一行目\n二行目",
       includeStance: true,
@@ -318,7 +370,6 @@ describe("buildBreakingNewsImagePath", () => {
       billId: "bill-1",
       result: "成立",
       reachedStep: "3",
-      date: "2026-11-06",
       place: "参議院 本会議",
       title: "一行目\n二行目",
       stance: "1",

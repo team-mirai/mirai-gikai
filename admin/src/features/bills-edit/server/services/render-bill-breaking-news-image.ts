@@ -15,8 +15,6 @@ export type RenderBillBreakingNewsImageParams = {
   billId: string;
   result: string | null;
   reachedStep: string | null;
-  /** YYYY-MM-DD。null なら画像に日付を入れない */
-  date: string | null;
   place: string | null;
   title: string | null;
   includeStance: boolean;
@@ -57,7 +55,6 @@ export async function renderBillBreakingNewsImage(
     proposalType: bill.proposal_type,
     result: params.result,
     reachedStep: params.reachedStep,
-    date: params.date,
     place: params.place,
     title: params.title,
     includeStance: params.includeStance,
