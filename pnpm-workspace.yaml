@@ -44,3 +44,9 @@ overrides:
   # refractor@3 (web > react-syntax-highlighter) pins prismjs ~1.27.0 (GHSA-x7hr-w5r2-h6wg).
   # react-syntax-highlighter itself requires ^1.30.0. Remove once it moves to refractor 4+.
   prismjs@<1.30.0: 1.30.0
+  # streamdown@1 / rehype-katex@7 / micromark-extension-math@3 only accept katex ^0.16 (GHSA-238p-pmpm-9mq7).
+  # renderToString API is unchanged in 0.18. Remove once they accept katex >=0.18.2.
+  katex@<0.18.2: 0.18.2
+  # @scalar/api-reference-react@0.9 (web) > @ai-sdk/vue@3.0.33 pins @ai-sdk/provider-utils 4.0.5 (GHSA-866g-f22w-33x8).
+  # Newer Scalar ships CSS that Next 15 Turbopack cannot parse. Remove once Scalar is upgraded.
+  "@ai-sdk/provider-utils@>=4.0.0 <4.0.33": 4.0.69
