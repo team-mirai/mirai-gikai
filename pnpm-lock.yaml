@@ -112,8 +112,8 @@ importers:
         specifier: ^12.11.2
         version: 12.11.2(@types/react-dom@19.2.1(@types/react@19.2.2))(@types/react@19.2.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       ai:
-        specifier: ^6.0.340
-        version: 6.0.340(zod@4.6.6)
+        specifier: ^7.0.0
+        version: 7.0.146(zod@4.6.6)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -125,7 +125,7 @@ importers:
         version: 10.9.1
       langfuse-vercel:
         specifier: ^3.38.5
-        version: 3.38.5(ai@6.0.340(zod@4.6.6))
+        version: 3.38.5(ai@7.0.146(zod@4.6.6))
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(react@19.3.1)
@@ -254,8 +254,8 @@ importers:
         specifier: workspace:*
         version: link:../supabase
       ai:
-        specifier: ^6.0.340
-        version: 6.0.340(zod@4.6.6)
+        specifier: ^7.0.0
+        version: 7.0.146(zod@4.6.6)
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
@@ -345,8 +345,8 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0(next@15.5.29(@opentelemetry/api@1.10.0)(@types/node@20.19.28)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vue@3.5.46(typescript@5.9.3))
       ai:
-        specifier: ^6.0.340
-        version: 6.0.340(zod@4.6.6)
+        specifier: ^7.0.0
+        version: 7.0.146(zod@4.6.6)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -364,7 +364,7 @@ importers:
         version: 3.38.5
       langfuse-vercel:
         specifier: ^3.38.5
-        version: 3.38.5(ai@6.0.340(zod@4.6.6))
+        version: 3.38.5(ai@7.0.146(zod@4.6.6))
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(react@19.3.1)
@@ -493,8 +493,8 @@ importers:
         specifier: workspace:*
         version: link:../packages/topic-analysis-core
       ai:
-        specifier: ^6.0.340
-        version: 6.0.340(zod@4.6.6)
+        specifier: ^7.0.0
+        version: 7.0.146(zod@4.6.6)
       tsx:
         specifier: ^4.19.1
         version: 4.20.6
@@ -516,12 +516,6 @@ packages:
 
   '@ai-sdk/gateway@3.0.13':
     resolution: {integrity: sha512-g7nE4PFtngOZNZSy1lOPpkC+FAiHxqBJXqyRMEG7NUrEVZlz5goBdtHg1YgWRJIX776JTXAmbOI5JreAKVAsVA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      zod: ^3.25.76 || ^4.1.8
-
-  '@ai-sdk/gateway@3.0.245':
-    resolution: {integrity: sha512-0JT/FFElJ/2CigyzFmR4Yhh+apRh095/3iiF1QqAXhlLcUjzcE36Ho08yWWOCdWU/Qg9MGL+olLBDS5WZnVZjw==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -3144,12 +3138,6 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  ai@6.0.340:
-    resolution: {integrity: sha512-ya6RC65faKDMqgVpCrSI+bIDQ/6+jLecugQm4i//vsrVVdpEqw2/J0OqZo60KL0akQrQUzEr+tMElayxDbw5aA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      zod: ^3.25.76 || ^4.1.8
-
   ai@7.0.146:
     resolution: {integrity: sha512-dNeZs+zlp47upGQKuw2/o8zNbuzEdTlD+0uWi3DTeDU3DH38iWkaNMy8fAl4z3IsgKvsM9x+dzUF5VNYR9CzEw==}
     engines: {node: '>=22'}
@@ -5754,13 +5742,6 @@ snapshots:
       '@ai-sdk/provider': 3.0.2
       '@ai-sdk/provider-utils': 4.0.69(zod@4.6.6)
       '@vercel/oidc': 3.1.0
-      zod: 4.6.6
-
-  '@ai-sdk/gateway@3.0.245(zod@4.6.6)':
-    dependencies:
-      '@ai-sdk/provider': 3.0.19
-      '@ai-sdk/provider-utils': 4.0.69(zod@4.6.6)
-      '@vercel/oidc': 3.2.0
       zod: 4.6.6
 
   '@ai-sdk/gateway@4.0.119(zod@4.6.6)':
@@ -8463,14 +8444,6 @@ snapshots:
       '@opentelemetry/api': 1.9.0
       zod: 4.6.6
 
-  ai@6.0.340(zod@4.6.6):
-    dependencies:
-      '@ai-sdk/gateway': 3.0.245(zod@4.6.6)
-      '@ai-sdk/provider': 3.0.19
-      '@ai-sdk/provider-utils': 4.0.69(zod@4.6.6)
-      '@opentelemetry/api': 1.10.0
-      zod: 4.6.6
-
   ai@7.0.146(zod@4.6.6):
     dependencies:
       '@ai-sdk/gateway': 4.0.119(zod@4.6.6)
@@ -9688,9 +9661,9 @@ snapshots:
     dependencies:
       mustache: 4.2.0
 
-  langfuse-vercel@3.38.5(ai@6.0.340(zod@4.6.6)):
+  langfuse-vercel@3.38.5(ai@7.0.146(zod@4.6.6)):
     dependencies:
-      ai: 6.0.340(zod@4.6.6)
+      ai: 7.0.146(zod@4.6.6)
       langfuse: 3.38.5
       langfuse-core: 3.38.5
 
