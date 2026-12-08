@@ -3,6 +3,10 @@ import type { Metadata, Viewport } from "next";
 import { Lexend_Giga, Noto_Sans_JP, Noto_Serif_JP } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import type { ReactNode } from "react";
+import {
+  BILLS_FEED_PATH,
+  BILLS_FEED_TITLE,
+} from "@/features/bills/shared/utils/bill-rss-feed";
 import { env } from "@/lib/env";
 
 const notoSansJP = Noto_Sans_JP({
@@ -53,6 +57,14 @@ export const metadata: Metadata = {
       : "/icons/pwa/icon_ios.png",
   },
   manifest: "/manifest.json",
+  // RSSリーダーがサイトのURLからフィードを見つけられるようにする
+  alternates: {
+    types: {
+      "application/rss+xml": [
+        { url: BILLS_FEED_PATH, title: BILLS_FEED_TITLE },
+      ],
+    },
+  },
   openGraph: {
     title: siteTitle,
     description: siteDescription,
