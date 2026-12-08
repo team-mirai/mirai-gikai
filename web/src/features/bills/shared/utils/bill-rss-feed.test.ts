@@ -6,7 +6,6 @@ import {
 } from "./bill-rss-feed";
 
 const baseUrl = "https://gikai.example.com";
-const now = new Date("2026-12-01T00:00:00Z");
 
 type FeedBillInput = Parameters<typeof buildBillsRssFeed>[1][number];
 
@@ -30,7 +29,7 @@ function itemsOf(xml: string): string[] {
 
 describe("buildBillsRssFeed", () => {
   it("チャンネル情報を本番の公開URLで組み立てる", () => {
-    const xml = buildBillsRssFeed(baseUrl, [], now);
+    const xml = buildBillsRssFeed(baseUrl, []);
 
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(xml).toContain("<link>https://gikai.example.com/</link>");
@@ -40,21 +39,20 @@ describe("buildBillsRssFeed", () => {
     expect(xml).toContain("<language>ja</language>");
   });
 
-  it("議案が無いときは現在時刻を lastBuildDate にする", () => {
-    const xml = buildBillsRssFeed(baseUrl, [], now);
+  it("議案が無いときは項目なしのフィードを返す", () => {
+    expect(itemsOf(buildBillsRssFeed(baseUrl, []))).toEqual([]);
+  });
 
-    expect(xml).toContain(
-      `<lastBuildDate>${now.toUTCString()}</lastBuildDate>`
+  it("内容の変更日時を追えないため lastBuildDate は出さない", () => {
+    expect(buildBillsRssFeed(baseUrl, [bill({})])).not.toContain(
+      "lastBuildDate"
     );
-    expect(itemsOf(xml)).toEqual([]);
   });
 
   it("議案ごとにタイトル・リンク・要約・ステータス・タグを載せる", () => {
-    const xml = buildBillsRssFeed(
-      baseUrl,
-      [bill({ tags: [{ id: "t1", label: "子育て" }] })],
-      now
-    );
+    const xml = buildBillsRssFeed(baseUrl, [
+      bill({ tags: [{ id: "t1", label: "子育て" }] }),
+    ]);
 
     expect(itemsOf(xml)).toEqual([
       "<item>" +
@@ -70,40 +68,28 @@ describe("buildBillsRssFeed", () => {
   });
 
   it("説明が無いときは正式名称をタイトルと要約に使う", () => {
-    const xml = buildBillsRssFeed(
-      baseUrl,
-      [bill({ bill_content: undefined })],
-      now
-    );
+    const xml = buildBillsRssFeed(baseUrl, [bill({ bill_content: undefined })]);
 
     expect(xml).toContain("<title>正式名称の法律案</title>");
     expect(xml).toContain("<description>正式名称の法律案</description>");
   });
 
   it("初めて公開された日時を pubDate にし、無ければ公開日時・更新日時の順に使う", () => {
-    const xml = buildBillsRssFeed(
-      baseUrl,
-      [
-        bill({ id: "a", first_published_at: null }),
-        bill({ id: "b", first_published_at: null, published_at: null }),
-      ],
-      now
-    );
+    const xml = buildBillsRssFeed(baseUrl, [
+      bill({ id: "a", first_published_at: null }),
+      bill({ id: "b", first_published_at: null, published_at: null }),
+    ]);
 
     expect(xml).toContain("<pubDate>Tue, 10 Nov 2026 00:00:00 GMT</pubDate>");
     expect(xml).toContain("<pubDate>Fri, 20 Nov 2026 00:00:00 GMT</pubDate>");
   });
 
-  it("初めて公開された日時の新しい順に並べ、最新の日時を lastBuildDate にする", () => {
-    const xml = buildBillsRssFeed(
-      baseUrl,
-      [
-        bill({ id: "old", first_published_at: "2026-10-01T00:00:00Z" }),
-        bill({ id: "new", first_published_at: "2026-11-15T00:00:00Z" }),
-        bill({ id: "mid", first_published_at: "2026-11-01T00:00:00Z" }),
-      ],
-      now
-    );
+  it("初めて公開された日時の新しい順に並べる", () => {
+    const xml = buildBillsRssFeed(baseUrl, [
+      bill({ id: "old", first_published_at: "2026-10-01T00:00:00Z" }),
+      bill({ id: "new", first_published_at: "2026-11-15T00:00:00Z" }),
+      bill({ id: "mid", first_published_at: "2026-11-01T00:00:00Z" }),
+    ]);
 
     const links = itemsOf(xml).map(
       (item) => item.match(/<link>(.*?)<\/link>/)?.[1]
@@ -113,9 +99,6 @@ describe("buildBillsRssFeed", () => {
       "https://gikai.example.com/bills/mid",
       "https://gikai.example.com/bills/old",
     ]);
-    expect(xml).toContain(
-      "<lastBuildDate>Sun, 15 Nov 2026 00:00:00 GMT</lastBuildDate>"
-    );
   });
 
   it(`載せる議案は ${BILLS_FEED_LIMIT} 件まで`, () => {
@@ -123,17 +106,15 @@ describe("buildBillsRssFeed", () => {
       bill({ id: `bill-${i}` })
     );
 
-    expect(itemsOf(buildBillsRssFeed(baseUrl, bills, now))).toHaveLength(
+    expect(itemsOf(buildBillsRssFeed(baseUrl, bills))).toHaveLength(
       BILLS_FEED_LIMIT
     );
   });
 
   it("タイトルや要約の記号をエスケープする", () => {
-    const xml = buildBillsRssFeed(
-      baseUrl,
-      [bill({ bill_content: { title: "A&B <改正>", summary: '"引用"' } })],
-      now
-    );
+    const xml = buildBillsRssFeed(baseUrl, [
+      bill({ bill_content: { title: "A&B <改正>", summary: '"引用"' } }),
+    ]);
 
     expect(xml).toContain("<title>A&amp;B &lt;改正&gt;</title>");
     expect(xml).toContain("<description>&quot;引用&quot;</description>");

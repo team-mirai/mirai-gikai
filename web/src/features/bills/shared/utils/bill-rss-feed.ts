@@ -80,19 +80,16 @@ function buildItem(bill: FeedBill, url: (path: string) => string): string {
  * 公開された議案を、初めて公開された日時の新しい順に `BILLS_FEED_LIMIT` 件まで載せる。
  * リンクはやさしい版の議案詳細（詳しい版を選んでいる利用者はサイト側で振り分けられる）。
  * URL は本番の公開URL（`baseUrl`）で組み立てる。
+ * 掲載中の議案のステータスや要約が変わった日時は追えないため、任意要素の
+ * `lastBuildDate` は出さない。
  */
-export function buildBillsRssFeed(
-  baseUrl: string,
-  bills: FeedBill[],
-  now: Date
-): string {
+export function buildBillsRssFeed(baseUrl: string, bills: FeedBill[]): string {
   const url = (path: string) => new URL(path, baseUrl).toString();
 
   const items = [...bills]
     .sort((a, b) => publishedDateOf(b).getTime() - publishedDateOf(a).getTime())
     .slice(0, BILLS_FEED_LIMIT);
 
-  const lastBuildDate = items[0] ? publishedDateOf(items[0]) : now;
   const feedUrl = url(BILLS_FEED_PATH);
 
   return [
@@ -103,7 +100,6 @@ export function buildBillsRssFeed(
     element("link", url(routes.home())),
     element("description", FEED_DESCRIPTION),
     element("language", "ja"),
-    element("lastBuildDate", lastBuildDate.toUTCString()),
     `<atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml"/>`,
     ...items.map((bill) => buildItem(bill, url)),
     "</channel>",

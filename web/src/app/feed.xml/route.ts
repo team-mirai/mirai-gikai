@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** 新着議案の RSS フィード。やさしい版の説明がある公開議案を載せる */
 export async function GET() {
   const bills = await getBills("normal");
-  const xml = buildBillsRssFeed(env.webUrl, bills, new Date());
+  const xml = buildBillsRssFeed(env.webUrl, bills);
 
   return new Response(xml, {
     headers: {
