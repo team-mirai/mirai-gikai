@@ -3,6 +3,10 @@ import type { Metadata, Viewport } from "next";
 import { Lexend_Giga, Noto_Sans_JP, Noto_Serif_JP } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import type { ReactNode } from "react";
+import {
+  BILLS_FEED_PATH,
+  BILLS_FEED_TITLE,
+} from "@/features/bills/shared/utils/bill-rss-feed";
 import { env } from "@/lib/env";
 
 const notoSansJP = Noto_Sans_JP({
@@ -92,6 +96,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
+      <head>
+        {/* RSSリーダーがサイトのURLからフィードを見つけられるようにする。
+            metadata の alternates に置くと、alternates を返す子ページで丸ごと
+            置き換わって消えるため、全ページ共通の head に直接置く */}
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={BILLS_FEED_TITLE}
+          href={BILLS_FEED_PATH}
+        />
+      </head>
       <body
         className={`${notoSansJP.variable} ${lexendGiga.variable} ${notoSerifJP.variable} font-sans antialiased bg-mirai-surface-light`}
       >
