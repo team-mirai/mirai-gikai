@@ -24,6 +24,7 @@ import {
   findPreviewToken,
   findPreviousSessionBills,
   findPublishedBillById,
+  findPublishedBillStatusChanges,
   findPublishedBillsByDietSession,
   findPublishedBillsByTag,
   findPublishedBillsForSuggest,
@@ -955,6 +956,77 @@ describe("bill-repository 統合テスト", () => {
       const result = await findPreviewToken(bill2.id, "bill1-token");
 
       expect(result).toBeNull();
+    });
+  });
+  // ============================================================
+  // findPublishedBillStatusChanges
+  // ============================================================
+
+  describe("findPublishedBillStatusChanges", () => {
+    async function changeStatus(
+      billId: string,
+      status: "in_originating_house" | "enacted"
+    ) {
+      const { error } = await adminClient
+        .from("bills")
+        .update({ status })
+        .eq("id", billId);
+      if (error) throw new Error(`status 更新失敗: ${error.message}`);
+    }
+
+    it("公開中の議案の変化を新しい順に返し、作成時の記録と非公開の議案の変化は除く", async () => {
+      const published = await createTestBill({ publish_status: "published" });
+      const draft = await createTestBill({ publish_status: "draft" });
+      billIds.push(published.id, draft.id);
+
+      await changeStatus(published.id, "in_originating_house");
+      await changeStatus(published.id, "enacted");
+      await changeStatus(draft.id, "enacted");
+
+      const changes = (
+        await findPublishedBillStatusChanges({ offset: 0, limit: 100 })
+      ).filter((change) => [published.id, draft.id].includes(change.bill_id));
+
+      expect(
+        changes.map(({ bill_id, from_status, to_status }) => ({
+          bill_id,
+          from_status,
+          to_status,
+        }))
+      ).toEqual([
+        {
+          bill_id: published.id,
+          from_status: "in_originating_house",
+          to_status: "enacted",
+        },
+        {
+          bill_id: published.id,
+          from_status: "introduced",
+          to_status: "in_originating_house",
+        },
+      ]);
+      expect(changes[0]).not.toHaveProperty("bills");
+    });
+
+    it("offset 件目から limit 件まで、最新の変化から返す", async () => {
+      const bill = await createTestBill({ publish_status: "published" });
+      billIds.push(bill.id);
+      await changeStatus(bill.id, "in_originating_house");
+      await changeStatus(bill.id, "enacted");
+
+      expect(
+        await findPublishedBillStatusChanges({ offset: 0, limit: 1 })
+      ).toEqual([
+        expect.objectContaining({ bill_id: bill.id, to_status: "enacted" }),
+      ]);
+      expect(
+        await findPublishedBillStatusChanges({ offset: 1, limit: 1 })
+      ).toEqual([
+        expect.objectContaining({
+          bill_id: bill.id,
+          to_status: "in_originating_house",
+        }),
+      ]);
     });
   });
 });
