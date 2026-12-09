@@ -675,3 +675,38 @@ export async function findBillIdsWithPublicInterview(
 
   return new Set(data.map((row) => row.bill_id));
 }
+
+// ============================================================
+// Bill status changes
+// ============================================================
+
+/**
+ * 公開中の議案の審議状況の変化を、新しい順に `offset` 件目から `limit` 件取得する。
+ * 議案を作ったときの記録（from_status が null）は変化ではないので除く。
+ */
+export async function findPublishedBillStatusChanges({
+  offset,
+  limit,
+}: {
+  offset: number;
+  limit: number;
+}) {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("bill_status_changes")
+    .select(
+      "id, bill_id, from_status, to_status, changed_at, bills!inner(publish_status)"
+    )
+    .eq("bills.publish_status", "published")
+    .not("from_status", "is", null)
+    .order("changed_at", { ascending: false })
+    // 同時刻の変化の並びを固定するだけの第2キー（id は UUID なので向きに意味はない）
+    .order("id", { ascending: true })
+    .range(offset, offset + limit - 1);
+
+  if (error) {
+    throw new Error(`Failed to fetch bill status changes: ${error.message}`);
+  }
+
+  return (data ?? []).map(({ bills: _bills, ...change }) => change);
+}

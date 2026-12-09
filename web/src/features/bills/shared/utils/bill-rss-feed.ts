@@ -1,5 +1,9 @@
 import { routes } from "@/lib/routes";
-import type { BillWithContent } from "../types";
+import {
+  type BillStatusEnum,
+  type BillWithContent,
+  getBillStatusLabel,
+} from "../types";
 import { getCardStatusLabel } from "./bill-status";
 
 /** RSSフィードの配信パス。`app/feed.xml/route.ts` と対応する */
@@ -9,13 +13,15 @@ export const BILLS_FEED_PATH = "/feed.xml";
 export const BILLS_FEED_LIMIT = 50;
 
 export const BILLS_FEED_TITLE = "みらい議会 新着議案";
-const FEED_DESCRIPTION = "みらい議会で新しく公開された議案の解説をお届けします";
+const FEED_DESCRIPTION =
+  "みらい議会で新しく公開された議案の解説と、議案の審議状況の変化をお届けします";
 
-type FeedBill = Pick<
+export type FeedBill = Pick<
   BillWithContent,
   | "id"
   | "name"
   | "status"
+  | "originating_house"
   | "published_at"
   | "first_published_at"
   | "updated_at"
@@ -27,6 +33,15 @@ type FeedBill = Pick<
   >;
 };
 
+/** 議案の審議状況の変化（`bill_status_changes` の1行） */
+export type FeedBillStatusChange = {
+  id: string;
+  bill_id: string;
+  from_status: BillStatusEnum | null;
+  to_status: BillStatusEnum;
+  changed_at: string;
+};
+
 /**
  * 議案がサイトに初めて公開された日時。
  * 再公開で published_at が進んでも、既読の項目が新着として浮かないよう
@@ -35,6 +50,19 @@ type FeedBill = Pick<
 function publishedDateOf(bill: FeedBill): Date {
   return new Date(
     bill.first_published_at ?? bill.published_at ?? bill.updated_at
+  );
+}
+
+/**
+ * 審議状況の変化をフィードに載せるか。フィードに載る議案（`bills` に含まれる）で、
+ * 公開した後に起きた変化だけを載せる。公開前の変化は、公開の項目に今の状況が出る。
+ */
+export function isFeedStatusChange(
+  change: FeedBillStatusChange,
+  bill: FeedBill | undefined
+): bill is FeedBill {
+  return (
+    bill !== undefined && new Date(change.changed_at) > publishedDateOf(bill)
   );
 }
 
@@ -53,23 +81,69 @@ function element(name: string, value: string): string {
   return `<${name}>${escapeXml(value)}</${name}>`;
 }
 
-function buildItem(bill: FeedBill, url: (path: string) => string): string {
-  const link = url(routes.billDetail(bill.id));
-  const title = bill.bill_content?.title || bill.name;
-  const description = bill.bill_content?.summary || bill.name;
-  const categories = [
+type FeedItem = {
+  title: string;
+  link: string;
+  guid: { value: string; isPermaLink: boolean };
+  pubDate: Date;
+  description: string;
+  categories: string[];
+};
+
+function titleOf(bill: FeedBill): string {
+  return bill.bill_content?.title || bill.name;
+}
+
+function summaryOf(bill: FeedBill): string {
+  return bill.bill_content?.summary || bill.name;
+}
+
+function categoriesOf(bill: FeedBill): string[] {
+  return [
     getCardStatusLabel(bill.status),
     ...bill.tags.map((tag) => tag.label),
   ];
+}
 
+/** 議案を公開したことを知らせる項目 */
+function publishedItem(bill: FeedBill, link: string): FeedItem {
+  return {
+    title: titleOf(bill),
+    link,
+    guid: { value: link, isPermaLink: true },
+    pubDate: publishedDateOf(bill),
+    description: summaryOf(bill),
+    categories: categoriesOf(bill),
+  };
+}
+
+/** 議案の審議状況が変わったことを知らせる項目 */
+function statusChangeItem(
+  bill: FeedBill,
+  change: FeedBillStatusChange,
+  link: string
+): FeedItem {
+  const label = getBillStatusLabel(change.to_status, bill.originating_house);
+  return {
+    title: `【${label}】${titleOf(bill)}`,
+    link,
+    // 同じ議案の公開・別の変化と区別して、変化ごとに新しい項目として届ける
+    guid: { value: `${link}#status-change-${change.id}`, isPermaLink: false },
+    pubDate: new Date(change.changed_at),
+    description: `審議状況が「${label}」になりました。\n\n${summaryOf(bill)}`,
+    categories: categoriesOf(bill),
+  };
+}
+
+function renderItem(item: FeedItem): string {
   return [
     "<item>",
-    element("title", title),
-    element("link", link),
-    `<guid isPermaLink="true">${escapeXml(link)}</guid>`,
-    element("pubDate", publishedDateOf(bill).toUTCString()),
-    element("description", description),
-    ...categories.map((category) => element("category", category)),
+    element("title", item.title),
+    element("link", item.link),
+    `<guid isPermaLink="${item.guid.isPermaLink}">${escapeXml(item.guid.value)}</guid>`,
+    element("pubDate", item.pubDate.toUTCString()),
+    element("description", item.description),
+    ...item.categories.map((category) => element("category", category)),
     "</item>",
   ].join("");
 }
@@ -77,17 +151,34 @@ function buildItem(bill: FeedBill, url: (path: string) => string): string {
 /**
  * 新着議案の RSS 2.0 フィード。
  *
- * 公開された議案を、初めて公開された日時の新しい順に `BILLS_FEED_LIMIT` 件まで載せる。
+ * 議案の公開と、公開中の議案の審議状況の変化を、それぞれ1項目として新しい順に
+ * `BILLS_FEED_LIMIT` 件まで載せる。載せる変化は `isFeedStatusChange` で選ぶ。
  * リンクはやさしい版の議案詳細（詳しい版を選んでいる利用者はサイト側で振り分けられる）。
  * URL は本番の公開URL（`baseUrl`）で組み立てる。
  * 掲載中の議案のステータスや要約が変わった日時は追えないため、任意要素の
  * `lastBuildDate` は出さない。
  */
-export function buildBillsRssFeed(baseUrl: string, bills: FeedBill[]): string {
+export function buildBillsRssFeed(
+  baseUrl: string,
+  bills: FeedBill[],
+  statusChanges: FeedBillStatusChange[]
+): string {
   const url = (path: string) => new URL(path, baseUrl).toString();
+  const linkOf = (bill: FeedBill) => url(routes.billDetail(bill.id));
+  const billsById = new Map(bills.map((bill) => [bill.id, bill]));
 
-  const items = [...bills]
-    .sort((a, b) => publishedDateOf(b).getTime() - publishedDateOf(a).getTime())
+  const changeItems = statusChanges.flatMap((change) => {
+    const bill = billsById.get(change.bill_id);
+    return isFeedStatusChange(change, bill)
+      ? [statusChangeItem(bill, change, linkOf(bill))]
+      : [];
+  });
+
+  const items = [
+    ...bills.map((bill) => publishedItem(bill, linkOf(bill))),
+    ...changeItems,
+  ]
+    .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime())
     .slice(0, BILLS_FEED_LIMIT);
 
   const feedUrl = url(BILLS_FEED_PATH);
@@ -101,7 +192,7 @@ export function buildBillsRssFeed(baseUrl: string, bills: FeedBill[]): string {
     element("description", FEED_DESCRIPTION),
     element("language", "ja"),
     `<atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml"/>`,
-    ...items.map((bill) => buildItem(bill, url)),
+    ...items.map(renderItem),
     "</channel>",
     "</rss>",
   ].join("\n");
