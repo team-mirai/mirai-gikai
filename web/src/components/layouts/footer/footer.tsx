@@ -69,20 +69,29 @@ function FooterPrimaryLinks() {
   );
 }
 
+const policyLinkClassName =
+  "transition-colors hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900";
+
 function FooterPolicies() {
   return (
     <div className="flex flex-col items-center text-[12px] font-semibold text-slate-800 mb-5">
       <ul className="flex flex-wrap justify-center gap-x-2 gap-y-1">
         {policyLinks.map((policy, index) => (
           <li key={policy.label} className="flex items-center gap-2">
-            <Link
-              href={policy.href as Route}
-              target={policy.external ? "_blank" : undefined}
-              rel={policy.external ? "noreferrer" : undefined}
-              className="transition-colors hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-            >
-              {policy.label}
-            </Link>
+            {policy.file ? (
+              <a href={policy.href} className={policyLinkClassName}>
+                {policy.label}
+              </a>
+            ) : (
+              <Link
+                href={policy.href as Route}
+                target={policy.external ? "_blank" : undefined}
+                rel={policy.external ? "noreferrer" : undefined}
+                className={policyLinkClassName}
+              >
+                {policy.label}
+              </Link>
+            )}
             {index < policyLinks.length - 1 ? <span>｜</span> : null}
           </li>
         ))}
