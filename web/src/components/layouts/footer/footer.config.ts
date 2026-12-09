@@ -1,4 +1,5 @@
 import { EXTERNAL_LINKS } from "@/config/external-links";
+import { BILLS_FEED_PATH } from "@/features/bills/shared/utils/bill-rss-feed";
 import { routes } from "@/lib/routes";
 
 export type FooterLink = {
@@ -11,6 +12,11 @@ export type FooterPolicyLink = {
   label: string;
   href: string;
   external?: boolean;
+  /**
+   * ページではないファイル（RSS フィードなど）へのリンク。
+   * next/link だとプリフェッチやクライアント遷移でページとして取りに行くので、通常の <a> で開く
+   */
+  file?: boolean;
 };
 
 export const primaryLinks: FooterLink[] = [
@@ -52,5 +58,10 @@ export const policyLinks: FooterPolicyLink[] = [
   {
     label: "開発者向け",
     href: routes.developers(),
+  },
+  {
+    label: "RSS",
+    href: BILLS_FEED_PATH,
+    file: true,
   },
 ];
