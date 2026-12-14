@@ -4,8 +4,9 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
   findDietQuestionsByBillId,
+  publishDietQuestionsIfUnchanged,
   replaceDietQuestions,
-  updateDietQuestionsPublishStatus,
+  unpublishDietQuestions,
 } from "@/features/diet-questions/server/repositories/diet-question-repository";
 import {
   type DietExchange,
@@ -55,7 +56,7 @@ export function registerDietQuestionsTools(server: McpServer): void {
     {
       title: "国会での質疑を取得",
       description:
-        "指定議案について国会で問われた問題と、問題ごとの質問・答弁のやり取りを返す。questions は重要な順（displayOrder 1 が最も重要）、各問題の exchanges も表示順。未設定なら空配列。answerSummary は答弁のまとめ、normalHeadingTexts / hardHeadingTexts はやさしい版・くわしい版の記事で、この問題へのリンクを置く見出しの文言。isPublished は公開/非公開。",
+        "指定議案について国会で問われた問題と、問題ごとの質問・答弁のやり取りを返す。questions は重要な順（displayOrder 1 が最も重要）、各問題の exchanges も表示順。未設定なら空配列。answerSummary は答弁のまとめ、normalHeadingTexts / hardHeadingTexts はやさしい版・くわしい版の記事で、この問題へのリンクを置く見出しの文言。isPublished は公開/非公開。updatedAt は問題のうち最も新しい更新日時（未設定なら null。update_bill_diet_questions_publish_status の expectedUpdatedAt に渡す）。",
       inputSchema: {
         billId: z.string().uuid(),
       },
@@ -64,6 +65,7 @@ export function registerDietQuestionsTools(server: McpServer): void {
       const questions = await findDietQuestionsByBillId(billId);
       return jsonResult({
         billId,
+        updatedAt: latestUpdatedAt(questions),
         questions: questions.map(toQuestionOutput),
       });
     }
@@ -92,19 +94,41 @@ export function registerDietQuestionsTools(server: McpServer): void {
     {
       title: "国会での質疑の公開状態を変更",
       description:
-        "指定議案の国会での質疑を、問題すべてまとめて公開（isPublished=true）または非公開（false）にする。count は変えた問題の数。問題が1件もなければ ok=false, reason=not_found を返す。",
+        "指定議案の国会での質疑を、問題すべてまとめて公開（isPublished=true）または非公開（false）にする。公開するときは、内容を確認した時点の get_bill_diet_questions の updatedAt を expectedUpdatedAt に渡す。それ以降に入れ替えや書き換えがあった場合は公開せず ok=false, reason=stale を返す。count は変えた問題の数。問題が1件もなければ ok=false, reason=not_found を返す。",
       inputSchema: {
         billId: z.string().uuid(),
         isPublished: z.boolean(),
+        expectedUpdatedAt: z.string().datetime({ offset: true }).optional(),
       },
     },
-    async ({ billId, isPublished }) => {
-      const count = await updateDietQuestionsPublishStatus(billId, isPublished);
+    async ({ billId, isPublished, expectedUpdatedAt }) => {
+      if (isPublished && !expectedUpdatedAt) {
+        return jsonResult({
+          ok: false,
+          reason: "expected_updated_at_required",
+        });
+      }
+      const count = isPublished
+        ? await publishDietQuestionsIfUnchanged(billId, expectedUpdatedAt ?? "")
+        : await unpublishDietQuestions(billId);
       if (count === 0) {
-        return jsonResult({ ok: false, reason: "not_found" });
+        const hasQuestions =
+          (await findDietQuestionsByBillId(billId)).length > 0;
+        return jsonResult({
+          ok: false,
+          reason: hasQuestions && isPublished ? "stale" : "not_found",
+        });
       }
       await invalidateBillsCache();
       return jsonResult({ ok: true, billId, isPublished, count });
     }
+  );
+}
+
+function latestUpdatedAt(questions: DietQuestionWithExchanges[]) {
+  return questions.reduce<string | null>(
+    (latest, q) =>
+      latest === null || q.updated_at > latest ? q.updated_at : latest,
+    null
   );
 }

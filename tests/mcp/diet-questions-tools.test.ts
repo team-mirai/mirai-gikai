@@ -49,12 +49,15 @@ describe("MCP diet-questions tools", () => {
     return bill;
   }
 
+  async function getResult(billId: string) {
+    return registry.callTool<{
+      updatedAt: string | null;
+      questions: QuestionOutput[];
+    }>("get_bill_diet_questions", { billId });
+  }
+
   async function getQuestions(billId: string) {
-    const result = await registry.callTool<{ questions: QuestionOutput[] }>(
-      "get_bill_diet_questions",
-      { billId }
-    );
-    return result.questions;
+    return (await getResult(billId)).questions;
   }
 
   it("未設定の議案は空の配列を返す", async () => {
@@ -100,27 +103,32 @@ describe("MCP diet-questions tools", () => {
     ]);
   });
 
-  it("議案の問題をまとめて公開・非公開にできる", async () => {
-    const bill = await createBill();
+  async function replaceTwo(billId: string, prefix = "問題") {
     await registry.callTool("replace_bill_diet_questions", {
-      billId: bill.id,
+      billId,
       questions: [
         {
-          question: "問題A",
+          question: `${prefix}A`,
           answerSummary: "まとめ",
           exchanges: [exchange("議員1")],
         },
         {
-          question: "問題B",
+          question: `${prefix}B`,
           answerSummary: "まとめ",
           exchanges: [exchange("議員2")],
         },
       ],
     });
+  }
+
+  it("確認した時点の updatedAt を渡すと、議案の問題をまとめて公開でき、非公開にも戻せる", async () => {
+    const bill = await createBill();
+    await replaceTwo(bill.id);
+    const { updatedAt } = await getResult(bill.id);
 
     const published = await registry.callTool<{ ok: boolean; count: number }>(
       "update_bill_diet_questions_publish_status",
-      { billId: bill.id, isPublished: true }
+      { billId: bill.id, isPublished: true, expectedUpdatedAt: updatedAt }
     );
     expect(published).toMatchObject({ ok: true, count: 2 });
     expect((await getQuestions(bill.id)).map((q) => q.isPublished)).toEqual([
@@ -138,13 +146,44 @@ describe("MCP diet-questions tools", () => {
     ]);
   });
 
-  it("問題がない議案を公開しようとすると ok=false を返す", async () => {
+  it("確認した後に入れ替えがあると公開せず stale を返す", async () => {
     const bill = await createBill();
+    await replaceTwo(bill.id, "古い問題");
+    const { updatedAt } = await getResult(bill.id);
+    await replaceTwo(bill.id, "新しい問題");
 
     expect(
       await registry.callTool("update_bill_diet_questions_publish_status", {
         billId: bill.id,
         isPublished: true,
+        expectedUpdatedAt: updatedAt,
+      })
+    ).toEqual({ ok: false, reason: "stale" });
+    expect((await getQuestions(bill.id)).map((q) => q.isPublished)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("公開するときに expectedUpdatedAt がないと公開しない", async () => {
+    const bill = await createBill();
+    await replaceTwo(bill.id);
+
+    expect(
+      await registry.callTool("update_bill_diet_questions_publish_status", {
+        billId: bill.id,
+        isPublished: true,
+      })
+    ).toEqual({ ok: false, reason: "expected_updated_at_required" });
+  });
+
+  it("問題がない議案を非公開にしようとすると ok=false を返す", async () => {
+    const bill = await createBill();
+
+    expect(
+      await registry.callTool("update_bill_diet_questions_publish_status", {
+        billId: bill.id,
+        isPublished: false,
       })
     ).toEqual({ ok: false, reason: "not_found" });
   });
