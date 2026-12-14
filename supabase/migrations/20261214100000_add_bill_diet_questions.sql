@@ -80,7 +80,7 @@ declare
   x jsonb;
   x_order integer;
 begin
-  if jsonb_typeof(p_questions) <> 'array' then
+  if jsonb_typeof(p_questions) is distinct from 'array' then
     raise exception 'p_questions must be an array';
   end if;
 

@@ -134,6 +134,23 @@ describe("replace_bill_diet_questions", () => {
     ]);
   });
 
+  it("p_questions が null なら既存の分を消さずにエラーにする", async () => {
+    const billId = await createBillId();
+    expect(
+      (await replace(billId, [question("残る問題", ["議員1"])])).error
+    ).toBeNull();
+
+    const { error } = await adminClient.rpc("replace_bill_diet_questions", {
+      p_bill_id: billId,
+      p_questions: null as never,
+    });
+    expect(error?.message).toContain("must be an array");
+
+    expect((await fetchQuestions(billId)).map((r) => r.question)).toEqual([
+      "残る問題",
+    ]);
+  });
+
   it("やり取りのない問題があれば何も入れない", async () => {
     const billId = await createBillId();
     const { error } = await replace(billId, [
