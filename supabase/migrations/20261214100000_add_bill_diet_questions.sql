@@ -56,7 +56,7 @@ alter table bill_diet_exchanges enable row level security;
 
 comment on table bill_diet_exchanges is '問題ごとの、国会での質問と答弁のやり取り';
 comment on column bill_diet_exchanges.display_order is '問題の中での表示順（1 から。先頭の数件を吹き出しで見せる）';
-comment on column bill_diet_exchanges.meeting_name is '会議名（例: 衆議院 内閣委員会）';
+comment on column bill_diet_exchanges.meeting_name is '会議名（例: 内閣委員会）。院は house で表す';
 comment on column bill_diet_exchanges.video_url is '審議中継の該当箇所へのリンク';
 comment on column bill_diet_exchanges.source_url is '国会超速報の該当箇所へのリンク';
 comment on column bill_diet_exchanges.question_summary is '質問の要約（AI が要約）';
@@ -80,6 +80,10 @@ declare
   x jsonb;
   x_order integer;
 begin
+  if jsonb_typeof(p_questions) <> 'array' then
+    raise exception 'p_questions must be an array';
+  end if;
+
   delete from bill_diet_questions where bill_id = p_bill_id;
 
   for q in select * from jsonb_array_elements(p_questions)
@@ -96,6 +100,11 @@ begin
       coalesce(array(select jsonb_array_elements_text(q->'normal_heading_texts')), '{}'),
       coalesce(array(select jsonb_array_elements_text(q->'hard_heading_texts')), '{}')
     ) returning id into q_id;
+
+    if jsonb_typeof(q->'exchanges') is distinct from 'array'
+      or jsonb_array_length(q->'exchanges') = 0 then
+      raise exception 'each question needs at least one exchange';
+    end if;
 
     x_order := 0;
     for x in select * from jsonb_array_elements(q->'exchanges')

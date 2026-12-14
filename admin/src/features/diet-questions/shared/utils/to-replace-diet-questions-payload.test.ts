@@ -4,7 +4,7 @@ import { toReplaceDietQuestionsPayload } from "./to-replace-diet-questions-paylo
 
 const exchange = {
   house: "HR" as const,
-  meetingName: "衆議院 内閣委員会",
+  meetingName: "内閣委員会",
   meetingDate: "2026-11-20",
   videoUrl: " https://example.com/video ",
   sourceUrl: "",
@@ -40,7 +40,7 @@ describe("toReplaceDietQuestionsPayload", () => {
         exchanges: [
           {
             house: "HR",
-            meeting_name: "衆議院 内閣委員会",
+            meeting_name: "内閣委員会",
             meeting_date: "2026-11-20",
             video_url: "https://example.com/video",
             source_url: null,

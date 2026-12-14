@@ -9,7 +9,7 @@ import {
 function exchange(questioner: string) {
   return {
     house: "HR",
-    meeting_name: "衆議院 内閣委員会",
+    meeting_name: "内閣委員会",
     meeting_date: "2026-11-20",
     video_url: "https://example.com/video#t=100",
     source_url: "https://example.com/qa_001",
@@ -95,10 +95,17 @@ describe("replace_bill_diet_questions", () => {
   it("2回目は前の分を消して入れ替え、ほかの議案の分は残す", async () => {
     const billId = await createBillId();
     const otherBillId = await createBillId();
-    await replace(billId, [question("古い問題", ["議員1"])]);
-    await replace(otherBillId, [question("別の議案の問題", ["議員1"])]);
+    expect(
+      (await replace(billId, [question("古い問題", ["議員1"])])).error
+    ).toBeNull();
+    expect(
+      (await replace(otherBillId, [question("別の議案の問題", ["議員1"])]))
+        .error
+    ).toBeNull();
 
-    await replace(billId, [question("新しい問題", ["議員2"])]);
+    expect(
+      (await replace(billId, [question("新しい問題", ["議員2"])])).error
+    ).toBeNull();
 
     expect((await fetchQuestions(billId)).map((r) => r.question)).toEqual([
       "新しい問題",
@@ -110,7 +117,9 @@ describe("replace_bill_diet_questions", () => {
 
   it("途中の行が不正なら何も変えない", async () => {
     const billId = await createBillId();
-    await replace(billId, [question("残る問題", ["議員1"])]);
+    expect(
+      (await replace(billId, [question("残る問題", ["議員1"])])).error
+    ).toBeNull();
 
     const broken = question("壊れた問題", ["議員2"]);
     broken.exchanges[0].house = "XX";
@@ -125,12 +134,24 @@ describe("replace_bill_diet_questions", () => {
     ]);
   });
 
+  it("やり取りのない問題があれば何も入れない", async () => {
+    const billId = await createBillId();
+    const { error } = await replace(billId, [
+      question("問題A", ["議員1"]),
+      question("やり取りのない問題", []),
+    ]);
+    expect(error?.message).toContain("at least one exchange");
+
+    expect(await fetchQuestions(billId)).toEqual([]);
+  });
+
   it("publishable key からは呼べない", async () => {
     const billId = await createBillId();
     const { error } = await getAnonClient().rpc("replace_bill_diet_questions", {
       p_bill_id: billId,
       p_questions: [],
     });
-    expect(error).not.toBeNull();
+    // 42501: insufficient_privilege
+    expect(error?.code).toBe("42501");
   });
 });

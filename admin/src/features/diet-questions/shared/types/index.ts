@@ -47,5 +47,4 @@ export const dietQuestionInputSchema = z.object({
   exchanges: z.array(dietExchangeInputSchema).min(1),
 });
 
-export type DietExchangeInput = z.infer<typeof dietExchangeInputSchema>;
 export type DietQuestionInput = z.infer<typeof dietQuestionInputSchema>;

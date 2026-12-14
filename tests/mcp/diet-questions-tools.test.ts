@@ -16,7 +16,7 @@ type QuestionOutput = {
 function exchange(questionerName: string) {
   return {
     house: "HR",
-    meetingName: "衆議院 内閣委員会",
+    meetingName: "内閣委員会",
     meetingDate: "2026-11-20",
     videoUrl: "https://example.com/video",
     questionerName,
@@ -121,25 +121,32 @@ describe("MCP diet-questions tools", () => {
     });
   }
 
+  async function publish(billId: string, expectedUpdatedAt: string | null) {
+    return registry.callTool("publish_bill_diet_questions", {
+      billId,
+      expectedUpdatedAt,
+    });
+  }
+
   it("確認した時点の updatedAt を渡すと、議案の問題をまとめて公開でき、非公開にも戻せる", async () => {
     const bill = await createBill();
     await replaceTwo(bill.id);
     const { updatedAt } = await getResult(bill.id);
 
-    const published = await registry.callTool<{ ok: boolean; count: number }>(
-      "update_bill_diet_questions_publish_status",
-      { billId: bill.id, isPublished: true, expectedUpdatedAt: updatedAt }
-    );
-    expect(published).toMatchObject({ ok: true, count: 2 });
+    expect(await publish(bill.id, updatedAt)).toMatchObject({
+      ok: true,
+      count: 2,
+    });
     expect((await getQuestions(bill.id)).map((q) => q.isPublished)).toEqual([
       true,
       true,
     ]);
 
-    await registry.callTool("update_bill_diet_questions_publish_status", {
-      billId: bill.id,
-      isPublished: false,
-    });
+    expect(
+      await registry.callTool("unpublish_bill_diet_questions", {
+        billId: bill.id,
+      })
+    ).toMatchObject({ ok: true, count: 2 });
     expect((await getQuestions(bill.id)).map((q) => q.isPublished)).toEqual([
       false,
       false,
@@ -152,38 +159,53 @@ describe("MCP diet-questions tools", () => {
     const { updatedAt } = await getResult(bill.id);
     await replaceTwo(bill.id, "新しい問題");
 
-    expect(
-      await registry.callTool("update_bill_diet_questions_publish_status", {
-        billId: bill.id,
-        isPublished: true,
-        expectedUpdatedAt: updatedAt,
-      })
-    ).toEqual({ ok: false, reason: "stale" });
+    expect(await publish(bill.id, updatedAt)).toEqual({
+      ok: false,
+      reason: "stale",
+    });
     expect((await getQuestions(bill.id)).map((q) => q.isPublished)).toEqual([
       false,
       false,
     ]);
   });
 
-  it("公開するときに expectedUpdatedAt がないと公開しない", async () => {
+  it("公開済みの議案をもう一度公開しようとすると already_published を返す", async () => {
     const bill = await createBill();
     await replaceTwo(bill.id);
+    const { updatedAt } = await getResult(bill.id);
+    await publish(bill.id, updatedAt);
 
-    expect(
-      await registry.callTool("update_bill_diet_questions_publish_status", {
-        billId: bill.id,
-        isPublished: true,
-      })
-    ).toEqual({ ok: false, reason: "expected_updated_at_required" });
+    expect(await publish(bill.id, updatedAt)).toEqual({
+      ok: false,
+      reason: "already_published",
+    });
   });
 
-  it("問題がない議案を非公開にしようとすると ok=false を返す", async () => {
+  it("問題がない議案は、公開も非公開も not_found を返す", async () => {
     const bill = await createBill();
 
+    expect(await publish(bill.id, new Date().toISOString())).toEqual({
+      ok: false,
+      reason: "not_found",
+    });
     expect(
-      await registry.callTool("update_bill_diet_questions_publish_status", {
+      await registry.callTool("unpublish_bill_diet_questions", {
         billId: bill.id,
-        isPublished: false,
+      })
+    ).toEqual({ ok: false, reason: "not_found" });
+  });
+
+  it("存在しない議案には入れ替えず not_found を返す", async () => {
+    expect(
+      await registry.callTool("replace_bill_diet_questions", {
+        billId: "00000000-0000-4000-8000-000000000000",
+        questions: [
+          {
+            question: "問題",
+            answerSummary: "まとめ",
+            exchanges: [exchange("議員1")],
+          },
+        ],
       })
     ).toEqual({ ok: false, reason: "not_found" });
   });
