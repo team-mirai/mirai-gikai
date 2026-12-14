@@ -18,12 +18,14 @@ export function DietQuestionLink({
   return (
     <a
       href={`#${anchorId}`}
-      onClick={() =>
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         window.dispatchEvent(
           new CustomEvent(DIET_QUESTION_OPEN_EVENT, { detail: anchorId })
-        )
-      }
-      className="mt-4 mb-12 flex items-center gap-3 border-l-4 border-primary py-1 pl-4 !no-underline"
+        );
+      }}
+      data-diet-question-link
+      className="mt-4 mb-12 flex items-center gap-3 border-l-4 border-primary py-1 pl-4"
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[13px] font-bold text-primary-accent">

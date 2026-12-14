@@ -45,6 +45,7 @@ export interface ParseMarkdownOptions {
 /**
  * MarkdownテキストをReact Elementに変換
  * @param markdown - Markdown形式のテキスト
+ * @param options - dietQuestions を渡すと、見出しの下へのリンクと「国会での質疑」の節を差し込む
  * @returns React Element（部分水和対応）
  */
 export async function parseMarkdown(

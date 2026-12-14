@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   dietQuestionAnchorId,
   formatMeetingDate,
+  formatMeetingLabel,
   listQuestioners,
   splitSummaryLines,
 } from "./diet-question-utils";
@@ -58,5 +59,17 @@ describe("dietQuestionAnchorId", () => {
 describe("formatMeetingDate", () => {
   it("会議の日付を「11月6日」の形にする", () => {
     expect(formatMeetingDate("2026-11-06")).toBe("11月6日");
+  });
+});
+
+describe("formatMeetingLabel", () => {
+  it("日付・院・会議名を「11月6日 衆議院内閣委員会」の形にする", () => {
+    expect(
+      formatMeetingLabel({
+        meeting_date: "2026-11-06",
+        house: "HR",
+        meeting_name: "内閣委員会",
+      })
+    ).toBe("11月6日 衆議院内閣委員会");
   });
 });

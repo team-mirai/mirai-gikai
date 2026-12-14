@@ -14,7 +14,11 @@ export function QuestionerAvatars({ questioners }: QuestionerAvatarsProps) {
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-mirai-text-note">
-      <span className="flex">
+      <span
+        role="img"
+        aria-label={shown.map((q) => q.name).join("、")}
+        className="flex"
+      >
         {shown.map((q) => (
           <SpeakerAvatar
             key={q.name}

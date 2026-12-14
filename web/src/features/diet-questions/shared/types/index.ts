@@ -10,7 +10,6 @@ export type DietExchange = Pick<
   | "house"
   | "meeting_name"
   | "meeting_date"
-  | "video_url"
   | "source_url"
   | "questioner_name"
   | "questioner_party"
@@ -24,6 +23,11 @@ export type DietExchange = Pick<
   | "answer_text"
 >;
 
+export type DietExchangeQuestioner = Pick<
+  ExchangeRow,
+  "questioner_name" | "questioner_party" | "questioner_image_url"
+>;
+
 /** 公開サイトに出す、国会で問われた問題（公開済みのものだけ） */
 export type PublishedDietQuestion = Pick<
   QuestionRow,
@@ -34,5 +38,8 @@ export type PublishedDietQuestion = Pick<
   | "normal_heading_texts"
   | "hard_heading_texts"
 > & {
-  bill_diet_exchanges: DietExchange[];
+  /** 先頭の数件のやり取り。吹き出しで見せる分だけ取る */
+  exchanges: DietExchange[];
+  /** すべてのやり取りの質問者。件数と議員の一覧に使う */
+  exchange_questioners: DietExchangeQuestioner[];
 };

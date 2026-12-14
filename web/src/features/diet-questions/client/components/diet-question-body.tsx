@@ -10,15 +10,14 @@ import {
 import type { PublishedDietQuestion } from "../../shared/types";
 import { DietExchangeList } from "./diet-exchange-list";
 
-const SHOWN_EXCHANGES = 3;
-
 interface DietQuestionBodyProps {
   question: PublishedDietQuestion;
 }
 
 /** 答弁のまとめと、開くと出る国会でのやり取り */
 export function DietQuestionBody({ question }: DietQuestionBodyProps) {
-  const exchanges = question.bill_diet_exchanges;
+  const total = question.exchange_questioners.length;
+  const shown = question.exchanges.length;
   return (
     <div className="flex flex-col gap-3">
       <div className="border-l-4 border-primary pl-4 text-[15px] leading-relaxed">
@@ -40,7 +39,9 @@ export function DietQuestionBody({ question }: DietQuestionBodyProps) {
                   国会でのやり取りを見る
                 </span>
                 <span className="text-xs font-normal text-mirai-text-note">
-                  質疑 {exchanges.length}件
+                  {total > shown
+                    ? `質疑 ${total}件のうち${shown}件`
+                    : `質疑 ${total}件`}
                 </span>
               </span>
             </span>
@@ -48,7 +49,7 @@ export function DietQuestionBody({ question }: DietQuestionBodyProps) {
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="border-t border-mirai-border px-4 py-4">
-          <DietExchangeList exchanges={exchanges.slice(0, SHOWN_EXCHANGES)} />
+          <DietExchangeList exchanges={question.exchanges} />
         </CollapsibleContent>
       </Collapsible>
     </div>

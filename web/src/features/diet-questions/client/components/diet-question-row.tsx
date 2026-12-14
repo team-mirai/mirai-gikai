@@ -42,8 +42,8 @@ export function DietQuestionRow({ question }: DietQuestionRowProps) {
             </span>
             <span className="text-xs font-normal text-mirai-text-note">
               質問した議員{" "}
-              {listQuestioners(question.bill_diet_exchanges).length}
-              人・質疑 {question.bill_diet_exchanges.length}件
+              {listQuestioners(question.exchange_questioners).length}
+              人・質疑 {question.exchange_questioners.length}件
             </span>
           </span>
           <ChevronDown className="size-4 shrink-0 text-mirai-text-muted transition-transform group-data-[state=open]/row:rotate-180" />

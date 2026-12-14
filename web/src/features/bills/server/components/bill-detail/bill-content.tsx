@@ -38,7 +38,7 @@ export async function BillContent({
             [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4
             [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4
             [&_li]:mb-4 [&_li>ul]:mt-4 [&_li>ol]:mt-4
-            [&_a]:!underline [&_a]:!underline-offset-[3px]
+            [&_a:not([data-diet-question-link])]:!underline [&_a]:!underline-offset-[3px]
             [&_a:hover]:opacity-70
             [&_blockquote]:border-l-4 [&_blockquote]:border-gray-300
             [&_blockquote]:pl-4

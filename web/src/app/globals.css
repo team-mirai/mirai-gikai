@@ -97,6 +97,8 @@
   --color-diet-answer-border: #bcecd3;
   --color-diet-original-divider: #b5c1be;
   --color-diet-answer-original-divider: #7be0cc;
+  --color-ai-summary-badge: #805f34;
+  --color-ai-summary-badge-bg: #f7e8db;
 
   /* Reaction */
   --color-mirai-reaction-active: #dd425f;

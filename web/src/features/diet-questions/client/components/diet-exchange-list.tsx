@@ -7,11 +7,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { HOUSE_LABELS } from "@/features/bills/shared/types";
 import { cn } from "@/lib/utils";
 import type { DietExchange } from "../../shared/types";
 import {
-  formatMeetingDate,
+  formatMeetingLabel,
   splitSummaryLines,
 } from "../../shared/utils/diet-question-utils";
 import { SpeakerAvatar } from "./speaker-avatar";
@@ -25,12 +24,9 @@ export function DietExchangeList({ exchanges }: DietExchangeListProps) {
   return (
     <div className="flex flex-col gap-6">
       {exchanges.map((x, i) => {
-        const meeting = `${formatMeetingDate(x.meeting_date)} ${HOUSE_LABELS[x.house]}${x.meeting_name}`;
+        const meeting = formatMeetingLabel(x);
         const prev = exchanges[i - 1];
-        const showMeeting =
-          !prev ||
-          `${formatMeetingDate(prev.meeting_date)} ${HOUSE_LABELS[prev.house]}${prev.meeting_name}` !==
-            meeting;
+        const showMeeting = !prev || formatMeetingLabel(prev) !== meeting;
         return (
           <div key={x.id} className="flex flex-col gap-3">
             {showMeeting && (
@@ -125,8 +121,9 @@ function Message({
           )}
         >
           <div className="flex flex-col gap-1.5">
-            {splitSummaryLines(summary).map((line) => (
-              <div key={line} className="flex gap-2">
+            {splitSummaryLines(summary).map((line, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 要約は同じ行が並ぶことがある
+              <div key={i} className="flex gap-2">
                 <span aria-hidden className="text-mirai-text-muted">
                   •
                 </span>

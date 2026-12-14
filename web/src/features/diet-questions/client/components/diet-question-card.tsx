@@ -19,7 +19,7 @@ export function DietQuestionCard({ question }: DietQuestionCardProps) {
     >
       <div className="flex flex-col gap-1">
         <QuestionerAvatars
-          questioners={listQuestioners(question.bill_diet_exchanges)}
+          questioners={listQuestioners(question.exchange_questioners)}
         />
         <div className="text-base font-bold leading-relaxed">
           {question.question}

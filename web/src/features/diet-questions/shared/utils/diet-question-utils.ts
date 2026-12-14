@@ -1,6 +1,10 @@
-import type { DietExchange } from "../types";
+import { HOUSE_LABELS } from "@/features/bills/shared/types";
+import type { DietExchange, DietExchangeQuestioner } from "../types";
 
 const MIRAI_PARTY = "チームみらい";
+
+/** 問題ごとに吹き出しで見せるやり取りの数 */
+export const SHOWN_EXCHANGE_COUNT = 3;
 
 export type Questioner = {
   name: string;
@@ -12,10 +16,7 @@ export type Questioner = {
  * 質問した議員を重複なく返す。チームみらいの議員を先頭に、あとは質問の多い順に並べる。
  */
 export function listQuestioners(
-  exchanges: Pick<
-    DietExchange,
-    "questioner_name" | "questioner_party" | "questioner_image_url"
-  >[]
+  exchanges: DietExchangeQuestioner[]
 ): Questioner[] {
   const byName = new Map<
     string,
@@ -62,4 +63,11 @@ export function dietQuestionAnchorId(questionId: string): string {
 export function formatMeetingDate(date: string): string {
   const [, month, day] = date.split("-").map(Number);
   return `${month}月${day}日`;
+}
+
+/** やり取りの会議を「11月6日 衆議院内閣委員会」の形にする */
+export function formatMeetingLabel(
+  exchange: Pick<DietExchange, "meeting_date" | "house" | "meeting_name">
+): string {
+  return `${formatMeetingDate(exchange.meeting_date)} ${HOUSE_LABELS[exchange.house]}${exchange.meeting_name}`;
 }
