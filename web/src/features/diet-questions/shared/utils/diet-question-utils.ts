@@ -1,0 +1,65 @@
+import type { DietExchange } from "../types";
+
+const MIRAI_PARTY = "チームみらい";
+
+export type Questioner = {
+  name: string;
+  party: string | null;
+  imageUrl: string | null;
+};
+
+/**
+ * 質問した議員を重複なく返す。チームみらいの議員を先頭に、あとは質問の多い順に並べる。
+ */
+export function listQuestioners(
+  exchanges: Pick<
+    DietExchange,
+    "questioner_name" | "questioner_party" | "questioner_image_url"
+  >[]
+): Questioner[] {
+  const byName = new Map<
+    string,
+    Questioner & { count: number; first: number }
+  >();
+  exchanges.forEach((x, i) => {
+    const current = byName.get(x.questioner_name);
+    if (current) {
+      current.count++;
+      return;
+    }
+    byName.set(x.questioner_name, {
+      name: x.questioner_name,
+      party: x.questioner_party,
+      imageUrl: x.questioner_image_url,
+      count: 1,
+      first: i,
+    });
+  });
+
+  return [...byName.values()]
+    .sort(
+      (a, b) =>
+        Number(b.party === MIRAI_PARTY) - Number(a.party === MIRAI_PARTY) ||
+        b.count - a.count ||
+        a.first - b.first
+    )
+    .map(({ name, party, imageUrl }) => ({ name, party, imageUrl }));
+}
+
+/** 箇条書きの要約を行ごとに分け、先頭の記号と空行を除く */
+export function splitSummaryLines(summary: string): string[] {
+  return summary
+    .split("\n")
+    .map((line) => line.replace(/^\s*[-・*]\s*/, "").trim())
+    .filter((line) => line.length > 0);
+}
+
+export function dietQuestionAnchorId(questionId: string): string {
+  return `diet-question-${questionId}`;
+}
+
+/** 会議の日付（YYYY-MM-DD）を「11月6日」の形にする */
+export function formatMeetingDate(date: string): string {
+  const [, month, day] = date.split("-").map(Number);
+  return `${month}月${day}日`;
+}

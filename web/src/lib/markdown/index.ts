@@ -1,5 +1,5 @@
 import { toJsxRuntime } from "hast-util-to-jsx-runtime";
-import type { ReactElement } from "react";
+import type { ComponentType, ReactElement } from "react";
 import { Fragment } from "react";
 import { jsx, jsxs } from "react/jsx-runtime";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
@@ -11,6 +11,10 @@ import { LongPressSection } from "@/features/bills/client/components/bill-detail
 import { DifficultyInfoCard } from "@/features/bills/server/components/bill-detail/difficulty-info-card";
 import { rehypeEmbedYouTube } from "./rehype-embed-youtube";
 import { rehypeExternalLinks } from "./rehype-external-links";
+import {
+  type RehypeInjectDietQuestionsOptions,
+  rehypeInjectDietQuestions,
+} from "./rehype-inject-diet-questions";
 import { rehypeInjectElement } from "./rehype-inject-element";
 import { rehypeWrapSections } from "./rehype-wrap-sections";
 
@@ -29,13 +33,25 @@ const sanitizeSchema = {
   ],
 };
 
+export interface ParseMarkdownOptions {
+  /** 「国会での質疑」のセクションと、記事の項目からのリンクを差し込む */
+  dietQuestions?: {
+    links: RehypeInjectDietQuestionsOptions["links"];
+    Section: ComponentType;
+    Link: ComponentType<{ questionId: string }>;
+  };
+}
+
 /**
  * MarkdownテキストをReact Elementに変換
  * @param markdown - Markdown形式のテキスト
- * @param options - オプション（currentLevel等）
  * @returns React Element（部分水和対応）
  */
-export async function parseMarkdown(markdown: string): Promise<ReactElement> {
+export async function parseMarkdown(
+  markdown: string,
+  options: ParseMarkdownOptions = {}
+): Promise<ReactElement> {
+  const { dietQuestions } = options;
   // Markdown → mdast（remarkBreaksでソフト改行をbreak nodeに変換）
   const remarkProcessor = unified().use(remarkParse).use(remarkBreaks);
   const parsed = remarkProcessor.parse(markdown);
@@ -58,6 +74,15 @@ export async function parseMarkdown(markdown: string): Promise<ReactElement> {
       ],
     })
     .use(rehypeSanitize, sanitizeSchema)
+    // サニタイズの後に差し込む。中身は記事の本文ではなく、こちらで組み立てた要素だけ
+    .use(
+      rehypeInjectDietQuestions,
+      dietQuestions && {
+        sectionTagName: "DietQuestionsSection",
+        linkTagName: "DietQuestionLink",
+        links: dietQuestions.links,
+      }
+    )
     .use(rehypeExternalLinks)
     .use(rehypeEmbedYouTube)
     .run(mdast);
@@ -70,6 +95,10 @@ export async function parseMarkdown(markdown: string): Promise<ReactElement> {
     components: {
       LongPressSection, // Client Componentとして水和
       DifficultyInfoCard, // Client Componentとして水和
+      ...(dietQuestions && {
+        DietQuestionsSection: dietQuestions.Section,
+        DietQuestionLink: dietQuestions.Link,
+      }),
     },
   });
 }

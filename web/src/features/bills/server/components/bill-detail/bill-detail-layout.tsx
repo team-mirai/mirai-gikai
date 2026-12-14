@@ -1,5 +1,6 @@
 import { Container } from "@/components/layouts/container";
 import type { DifficultyLevelEnum } from "@/features/bill-difficulty/shared/types";
+import { getPublishedDietQuestions } from "@/features/diet-questions/server/loaders/get-published-diet-questions";
 import { InterviewLandingSection } from "@/features/interview-config/client/components/interview-landing-section";
 import { getInterviewConfig } from "@/features/interview-config/server/loaders/get-interview-config";
 import { getPublicReportsByBillId } from "@/features/interview-report/server/loaders/get-public-reports-by-bill-id";
@@ -36,12 +37,14 @@ export async function BillDetailLayout({
     topicAnalysis,
     videos,
     supplementaryResolutions,
+    dietQuestions,
   ] = await Promise.all([
     getInterviewConfig(bill.id),
     getPublicReportsByBillId(bill.id),
     getPublicTopicAnalysis(bill.id),
     getBillVideos(bill.id),
     getPublishedSupplementaryResolutions(bill.id),
+    getPublishedDietQuestions(bill.id),
   ]);
 
   // 法案提出前は賛否の中身（動画・附帯決議）を出さない
@@ -77,7 +80,7 @@ export async function BillDetailLayout({
             />
           </div>
 
-          <BillContent bill={bill} />
+          <BillContent bill={bill} dietQuestions={dietQuestions} />
         </Container>
       </BillDetailClient>
 
