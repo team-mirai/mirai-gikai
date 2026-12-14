@@ -134,6 +134,127 @@ export type Database = {
           },
         ]
       }
+      bill_diet_exchanges: {
+        Row: {
+          answer_summary: string
+          answer_text: string
+          answerer_image_url: string | null
+          answerer_name: string
+          answerer_title: string | null
+          created_at: string
+          display_order: number
+          house: Database["public"]["Enums"]["house_enum"]
+          id: string
+          meeting_date: string
+          meeting_name: string
+          question_id: string
+          question_summary: string
+          question_text: string
+          questioner_image_url: string | null
+          questioner_name: string
+          questioner_party: string | null
+          source_url: string | null
+          video_url: string | null
+        }
+        Insert: {
+          answer_summary: string
+          answer_text: string
+          answerer_image_url?: string | null
+          answerer_name: string
+          answerer_title?: string | null
+          created_at?: string
+          display_order: number
+          house: Database["public"]["Enums"]["house_enum"]
+          id?: string
+          meeting_date: string
+          meeting_name: string
+          question_id: string
+          question_summary: string
+          question_text: string
+          questioner_image_url?: string | null
+          questioner_name: string
+          questioner_party?: string | null
+          source_url?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          answer_summary?: string
+          answer_text?: string
+          answerer_image_url?: string | null
+          answerer_name?: string
+          answerer_title?: string | null
+          created_at?: string
+          display_order?: number
+          house?: Database["public"]["Enums"]["house_enum"]
+          id?: string
+          meeting_date?: string
+          meeting_name?: string
+          question_id?: string
+          question_summary?: string
+          question_text?: string
+          questioner_image_url?: string | null
+          questioner_name?: string
+          questioner_party?: string | null
+          source_url?: string | null
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bill_diet_exchanges_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "bill_diet_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bill_diet_questions: {
+        Row: {
+          answer_summary: string
+          bill_id: string
+          created_at: string
+          display_order: number
+          hard_heading_texts: string[]
+          id: string
+          is_published: boolean
+          normal_heading_texts: string[]
+          question: string
+          updated_at: string
+        }
+        Insert: {
+          answer_summary: string
+          bill_id: string
+          created_at?: string
+          display_order: number
+          hard_heading_texts?: string[]
+          id?: string
+          is_published?: boolean
+          normal_heading_texts?: string[]
+          question: string
+          updated_at?: string
+        }
+        Update: {
+          answer_summary?: string
+          bill_id?: string
+          created_at?: string
+          display_order?: number
+          hard_heading_texts?: string[]
+          id?: string
+          is_published?: boolean
+          normal_heading_texts?: string[]
+          question?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bill_diet_questions_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "bills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bill_status_changes: {
         Row: {
           bill_id: string
@@ -1564,6 +1685,10 @@ export type Database = {
       }
       publish_topic_analysis_version: {
         Args: { p_version_id: string }
+        Returns: undefined
+      }
+      replace_bill_diet_questions: {
+        Args: { p_bill_id: string; p_questions: Json }
         Returns: undefined
       }
       set_active_diet_session: {
