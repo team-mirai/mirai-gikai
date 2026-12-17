@@ -50,17 +50,15 @@ export function DietExchangeList({ exchanges }: DietExchangeListProps) {
               summary={x.answer_summary}
               original={x.answer_text}
             />
-            {x.source_url && (
-              <a
-                href={x.source_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 self-end text-xs text-mirai-text-note"
-              >
-                国会超速報で見る
-                <ExternalLink className="size-3" />
-              </a>
-            )}
+            <a
+              href={x.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 self-end text-xs text-mirai-text-note"
+            >
+              国会超速報で見る
+              <ExternalLink className="size-3" />
+            </a>
           </div>
         );
       })}

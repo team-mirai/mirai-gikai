@@ -13,9 +13,13 @@ const { getPublishedDietQuestions } = await import(
   "./get-published-diet-questions"
 );
 
+let qaNumber = 0;
+
 function exchange(questionerName: string) {
+  qaNumber += 1;
   return {
     house: "HR",
+    source_url: `https://example.com/meetings/1/#qa_${qaNumber}`,
     meeting_name: "内閣委員会",
     meeting_date: "2026-11-06",
     questioner_name: questionerName,
@@ -27,11 +31,11 @@ function exchange(questionerName: string) {
   };
 }
 
-async function replaceQuestions(
+async function upsertQuestions(
   billId: string,
   questions: { question: string; questioners: string[] }[]
 ) {
-  const { error } = await adminClient.rpc("replace_bill_diet_questions", {
+  const { error } = await adminClient.rpc("upsert_bill_diet_questions", {
     p_bill_id: billId,
     p_questions: questions.map((q) => ({
       question: q.question,
@@ -66,7 +70,7 @@ describe("getPublishedDietQuestions 統合テスト", () => {
   it("問題を表示順で返し、やり取りの中身は先頭の数件だけ、質問者は全件返す", async () => {
     const billId = await createBillId();
     const many = ["議員1", "議員2", "議員3", "議員4", "議員5"];
-    await replaceQuestions(billId, [
+    await upsertQuestions(billId, [
       { question: "問題A", questioners: many },
       { question: "問題B", questioners: ["議員6"] },
     ]);
@@ -85,7 +89,7 @@ describe("getPublishedDietQuestions 統合テスト", () => {
 
   it("非公開の問題は返さない", async () => {
     const billId = await createBillId();
-    await replaceQuestions(billId, [
+    await upsertQuestions(billId, [
       { question: "非公開の問題", questioners: ["議員1"] },
     ]);
 
