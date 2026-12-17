@@ -46,12 +46,12 @@ async function upsertQuestions(
   if (error) throw new Error(`投入失敗: ${error.message}`);
 }
 
-async function publish(billId: string) {
+async function unpublish(billId: string) {
   const { error } = await adminClient
     .from("bill_diet_questions")
-    .update({ is_published: true })
+    .update({ is_published: false })
     .eq("bill_id", billId);
-  if (error) throw new Error(`公開失敗: ${error.message}`);
+  if (error) throw new Error(`非公開失敗: ${error.message}`);
 }
 
 describe("getPublishedDietQuestions 統合テスト", () => {
@@ -74,7 +74,6 @@ describe("getPublishedDietQuestions 統合テスト", () => {
       { question: "問題A", questioners: many },
       { question: "問題B", questioners: ["議員6"] },
     ]);
-    await publish(billId);
 
     const result = await getPublishedDietQuestions(billId);
 
@@ -92,6 +91,7 @@ describe("getPublishedDietQuestions 統合テスト", () => {
     await upsertQuestions(billId, [
       { question: "非公開の問題", questioners: ["議員1"] },
     ]);
+    await unpublish(billId);
 
     expect(await getPublishedDietQuestions(billId)).toEqual([]);
   });
