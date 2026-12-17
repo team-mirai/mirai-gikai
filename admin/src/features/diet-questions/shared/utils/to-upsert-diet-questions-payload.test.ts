@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { DietQuestionInput } from "../types";
-import { toReplaceDietQuestionsPayload } from "./to-replace-diet-questions-payload";
+import { toUpsertDietQuestionsPayload } from "./to-upsert-diet-questions-payload";
 
 const exchange = {
   house: "HR" as const,
   meetingName: "内閣委員会",
   meetingDate: "2026-11-20",
   videoUrl: " https://example.com/video ",
-  sourceUrl: "",
+  sourceUrl: " https://example.com/meetings/1/#qa_001 ",
   questionerName: "議員1",
   questionerParty: " ",
   questionerImageUrl: null,
@@ -19,7 +19,7 @@ const exchange = {
   answerText: "答弁の原文",
 };
 
-describe("toReplaceDietQuestionsPayload", () => {
+describe("toUpsertDietQuestionsPayload", () => {
   it("列名に直し、任意項目は前後の空白を除いて空なら null にする", () => {
     const input: DietQuestionInput[] = [
       {
@@ -31,8 +31,9 @@ describe("toReplaceDietQuestionsPayload", () => {
       },
     ];
 
-    expect(toReplaceDietQuestionsPayload(input)).toEqual([
+    expect(toUpsertDietQuestionsPayload(input)).toEqual([
       {
+        id: null,
         question: "問題",
         answer_summary: "答弁のまとめ",
         normal_heading_texts: ["見出し"],
@@ -43,7 +44,7 @@ describe("toReplaceDietQuestionsPayload", () => {
             meeting_name: "内閣委員会",
             meeting_date: "2026-11-20",
             video_url: "https://example.com/video",
-            source_url: null,
+            source_url: "https://example.com/meetings/1/#qa_001",
             questioner_name: "議員1",
             questioner_party: null,
             questioner_image_url: null,
@@ -58,5 +59,21 @@ describe("toReplaceDietQuestionsPayload", () => {
         ],
       },
     ]);
+  });
+
+  it("既存の問題の id はそのまま渡す", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const [payload] = toUpsertDietQuestionsPayload([
+      {
+        id,
+        question: "問題",
+        answerSummary: "答弁のまとめ",
+        normalHeadingTexts: [],
+        hardHeadingTexts: [],
+        exchanges: [],
+      },
+    ]);
+
+    expect(payload).toMatchObject({ id, exchanges: [] });
   });
 });

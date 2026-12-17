@@ -1,5 +1,5 @@
 -- 国会での質疑を、議案ごとに問題でまとめて記事に載せる。
--- 国会超速報の文字起こしから作り、会議が増えるたびに議案の分をまるごと入れ替える
+-- 国会超速報の文字起こしから作る。会議が増えたら、問題は残したまま中身を上書きし、やり取りを足していく
 create table bill_diet_questions (
   id uuid primary key default gen_random_uuid(),
   bill_id uuid not null references bills(id) on delete cascade,
@@ -11,7 +11,8 @@ create table bill_diet_questions (
   is_published boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (bill_id, display_order)
+  -- 並べ替えを1回の呼び出しで済ませるため、重なりの確認はコミット時に行う
+  unique (bill_id, display_order) deferrable initially deferred
 );
 
 alter table bill_diet_questions enable row level security;
@@ -37,7 +38,7 @@ create table bill_diet_exchanges (
   meeting_name text not null,
   meeting_date date not null,
   video_url text check (video_url ~ '^https?://'),
-  source_url text check (source_url ~ '^https?://'),
+  source_url text not null check (source_url ~ '^https?://'),
   questioner_name text not null,
   questioner_party text,
   questioner_image_url text check (questioner_image_url ~ '^https?://'),
@@ -58,18 +59,18 @@ comment on table bill_diet_exchanges is '問題ごとの、国会での質問と
 comment on column bill_diet_exchanges.display_order is '問題の中での表示順（1 から。先頭の数件を吹き出しで見せる）';
 comment on column bill_diet_exchanges.meeting_name is '会議名（例: 内閣委員会）。院は house で表す';
 comment on column bill_diet_exchanges.video_url is '審議中継の該当箇所へのリンク';
-comment on column bill_diet_exchanges.source_url is '国会超速報の該当箇所へのリンク';
+comment on column bill_diet_exchanges.source_url is '国会超速報の該当箇所へのリンク。同じ議案の中で同じリンクのやり取りは足さない';
 comment on column bill_diet_exchanges.question_summary is '質問の要約（AI が要約）';
 comment on column bill_diet_exchanges.question_text is '質問の文字起こしの原文';
 comment on column bill_diet_exchanges.answerer_title is '答えた人の役職（例: 国家公安委員長）。議員立法の提出者なら会派';
 comment on column bill_diet_exchanges.answer_summary is '答弁の要約（AI が要約）';
 comment on column bill_diet_exchanges.answer_text is '答弁の文字起こしの原文';
 
--- 議案の分をまるごと入れ替える。途中で失敗したら何も変えない
-create or replace function replace_bill_diet_questions(
+-- 議案の国会での質疑を足す・書き換える。問題は消さない。途中で失敗したら何も変えない
+create or replace function upsert_bill_diet_questions(
   p_bill_id uuid,
   p_questions jsonb
-) returns void
+) returns jsonb
 language plpgsql
 set search_path = public
 as $$
@@ -79,36 +80,89 @@ declare
   q_order integer := 0;
   x jsonb;
   x_order integer;
+  added integer;
+  passed_ids uuid[];
+  inserted_questions integer := 0;
+  updated_questions integer := 0;
+  inserted_exchanges integer := 0;
+  skipped_exchanges integer := 0;
 begin
   if jsonb_typeof(p_questions) is distinct from 'array' then
     raise exception 'p_questions must be an array';
   end if;
 
-  delete from bill_diet_questions where bill_id = p_bill_id;
+  perform 1 from bill_diet_questions where bill_id = p_bill_id for update;
+
+  select coalesce(array_agg((e->>'id')::uuid), '{}')
+    into passed_ids
+    from jsonb_array_elements(p_questions) e
+    where e->>'id' is not null;
+
+  if cardinality(passed_ids) <> (select count(distinct v) from unnest(passed_ids) v) then
+    raise exception 'the same question id is passed more than once';
+  end if;
+
+  if exists (
+    select 1 from bill_diet_questions
+    where bill_id = p_bill_id and id <> all(passed_ids)
+  ) then
+    raise exception 'every existing question of the bill must be passed with its id';
+  end if;
 
   for q in select * from jsonb_array_elements(p_questions)
   loop
     q_order := q_order + 1;
-    insert into bill_diet_questions (
-      bill_id, display_order, question, answer_summary,
-      normal_heading_texts, hard_heading_texts
-    ) values (
-      p_bill_id,
-      q_order,
-      q->>'question',
-      q->>'answer_summary',
-      coalesce(array(select jsonb_array_elements_text(q->'normal_heading_texts')), '{}'),
-      coalesce(array(select jsonb_array_elements_text(q->'hard_heading_texts')), '{}')
-    ) returning id into q_id;
 
-    if jsonb_typeof(q->'exchanges') is distinct from 'array'
-      or jsonb_array_length(q->'exchanges') = 0 then
-      raise exception 'each question needs at least one exchange';
+    if jsonb_typeof(q->'exchanges') is distinct from 'array' then
+      raise exception 'exchanges must be an array';
     end if;
 
-    x_order := 0;
+    if q->>'id' is not null then
+      update bill_diet_questions set
+        display_order = q_order,
+        question = q->>'question',
+        answer_summary = q->>'answer_summary',
+        normal_heading_texts = coalesce(array(select jsonb_array_elements_text(q->'normal_heading_texts')), '{}'),
+        hard_heading_texts = coalesce(array(select jsonb_array_elements_text(q->'hard_heading_texts')), '{}')
+      where id = (q->>'id')::uuid and bill_id = p_bill_id
+      returning id into q_id;
+
+      if not found then
+        raise exception 'question % does not belong to the bill', q->>'id';
+      end if;
+      updated_questions := updated_questions + 1;
+
+      select coalesce(max(display_order), 0) into x_order
+        from bill_diet_exchanges where question_id = q_id;
+    else
+      insert into bill_diet_questions (
+        bill_id, display_order, question, answer_summary,
+        normal_heading_texts, hard_heading_texts
+      ) values (
+        p_bill_id,
+        q_order,
+        q->>'question',
+        q->>'answer_summary',
+        coalesce(array(select jsonb_array_elements_text(q->'normal_heading_texts')), '{}'),
+        coalesce(array(select jsonb_array_elements_text(q->'hard_heading_texts')), '{}')
+      ) returning id into q_id;
+      inserted_questions := inserted_questions + 1;
+      x_order := 0;
+    end if;
+
+    added := 0;
     for x in select * from jsonb_array_elements(q->'exchanges')
     loop
+      if exists (
+        select 1
+        from bill_diet_exchanges e
+        join bill_diet_questions bq on bq.id = e.question_id
+        where bq.bill_id = p_bill_id and e.source_url = x->>'source_url'
+      ) then
+        skipped_exchanges := skipped_exchanges + 1;
+        continue;
+      end if;
+
       x_order := x_order + 1;
       insert into bill_diet_exchanges (
         question_id, display_order, house, meeting_name, meeting_date,
@@ -125,14 +179,27 @@ begin
         x->>'answerer_name', x->>'answerer_title', x->>'answerer_image_url',
         x->>'answer_summary', x->>'answer_text'
       );
+      added := added + 1;
+      inserted_exchanges := inserted_exchanges + 1;
     end loop;
+
+    if q->>'id' is null and added = 0 then
+      raise exception 'each new question needs at least one exchange that is not registered yet';
+    end if;
   end loop;
+
+  return jsonb_build_object(
+    'inserted_questions', inserted_questions,
+    'updated_questions', updated_questions,
+    'inserted_exchanges', inserted_exchanges,
+    'skipped_exchanges', skipped_exchanges
+  );
 end;
 $$;
 
-comment on function replace_bill_diet_questions is '議案の国会での質疑を、渡した内容にまるごと入れ替える。入れ替えた分は非公開になる';
+comment on function upsert_bill_diet_questions is '議案の国会での質疑を、渡した並びに揃える。既存の問題は id を残して中身を上書きし、新しい問題は非公開で足す。やり取りは国会超速報のリンクが未登録のものだけ後ろに足す';
 
-revoke execute on function public.replace_bill_diet_questions(uuid, jsonb) from public;
-revoke execute on function public.replace_bill_diet_questions(uuid, jsonb) from anon;
-revoke execute on function public.replace_bill_diet_questions(uuid, jsonb) from authenticated;
-grant execute on function public.replace_bill_diet_questions(uuid, jsonb) to service_role;
+revoke execute on function public.upsert_bill_diet_questions(uuid, jsonb) from public;
+revoke execute on function public.upsert_bill_diet_questions(uuid, jsonb) from anon;
+revoke execute on function public.upsert_bill_diet_questions(uuid, jsonb) from authenticated;
+grant execute on function public.upsert_bill_diet_questions(uuid, jsonb) to service_role;

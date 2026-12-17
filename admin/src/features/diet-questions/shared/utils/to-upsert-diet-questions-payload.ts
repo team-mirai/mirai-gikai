@@ -2,11 +2,12 @@ import { trimOrNull } from "@/lib/utils/normalize-string";
 import type { DietQuestionInput } from "../types";
 
 /**
- * MCP の入力を replace_bill_diet_questions に渡す JSON に変換する。
+ * MCP の入力を upsert_bill_diet_questions に渡す JSON に変換する。
  * 任意項目は前後の空白を除き、空なら null にする。
  */
-export function toReplaceDietQuestionsPayload(questions: DietQuestionInput[]) {
+export function toUpsertDietQuestionsPayload(questions: DietQuestionInput[]) {
   return questions.map((q) => ({
+    id: q.id ?? null,
     question: q.question,
     answer_summary: q.answerSummary,
     normal_heading_texts: q.normalHeadingTexts,
@@ -16,7 +17,7 @@ export function toReplaceDietQuestionsPayload(questions: DietQuestionInput[]) {
       meeting_name: x.meetingName,
       meeting_date: x.meetingDate,
       video_url: trimOrNull(x.videoUrl),
-      source_url: trimOrNull(x.sourceUrl),
+      source_url: x.sourceUrl.trim(),
       questioner_name: x.questionerName,
       questioner_party: trimOrNull(x.questionerParty),
       questioner_image_url: trimOrNull(x.questionerImageUrl),

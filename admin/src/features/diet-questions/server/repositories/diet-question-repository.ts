@@ -2,7 +2,7 @@ import "server-only";
 
 import { createAdminClient } from "@mirai-gikai/supabase";
 import type { DietQuestionInput } from "../../shared/types";
-import { toReplaceDietQuestionsPayload } from "../../shared/utils/to-replace-diet-questions-payload";
+import { toUpsertDietQuestionsPayload } from "../../shared/utils/to-upsert-diet-questions-payload";
 
 /**
  * 議案の国会での質疑を、問題・やり取りとも表示順で返す。
@@ -24,21 +24,29 @@ export async function findDietQuestionsByBillId(billId: string) {
 }
 
 /**
- * 議案の国会での質疑を、渡した内容にまるごと入れ替える。入れ替えた分は非公開になる。
+ * 議案の国会での質疑を、渡した並びに揃える。既存の問題は id を残して中身を上書きし、
+ * 新しい問題は非公開で足す。やり取りは国会超速報のリンクが未登録のものだけ足す。
  */
-export async function replaceDietQuestions(
+export async function upsertDietQuestions(
   billId: string,
   questions: DietQuestionInput[]
 ) {
   const supabase = createAdminClient();
-  const { error } = await supabase.rpc("replace_bill_diet_questions", {
+  const { data, error } = await supabase.rpc("upsert_bill_diet_questions", {
     p_bill_id: billId,
-    p_questions: toReplaceDietQuestionsPayload(questions),
+    p_questions: toUpsertDietQuestionsPayload(questions),
   });
 
   if (error) {
-    throw new Error(`Failed to replace diet questions: ${error.message}`);
+    throw new Error(`Failed to upsert diet questions: ${error.message}`);
   }
+
+  return data as {
+    inserted_questions: number;
+    updated_questions: number;
+    inserted_exchanges: number;
+    skipped_exchanges: number;
+  };
 }
 
 /**
@@ -63,7 +71,7 @@ export async function countDietQuestionsByBillId(billId: string) {
 
 /**
  * 議案の非公開の国会での質疑を、expectedUpdatedAt から書き換わっていなければまとめて公開する。
- * 1回の入れ替えで入った行は同じ updated_at を持つ。公開した問題の数を返す。
+ * 1回の upsert で書き換えた行は同じ updated_at を持つ。公開した問題の数を返す。
  */
 export async function publishDietQuestionsIfUnchanged(
   billId: string,

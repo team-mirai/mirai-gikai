@@ -4,21 +4,30 @@ import { cleanupTestBill, createTestBill } from "../supabase/utils";
 import { createTestRegistry, type TestMcpRegistry } from "./utils";
 
 type QuestionOutput = {
+  id: string;
   displayOrder: number;
   question: string;
   answerSummary: string;
   normalHeadingTexts: string[];
   hardHeadingTexts: string[];
   isPublished: boolean;
-  exchanges: { displayOrder: number; questionerName: string }[];
+  exchanges: {
+    displayOrder: number;
+    questionerName: string;
+    sourceUrl: string;
+  }[];
 };
 
+let qaNumber = 0;
+
 function exchange(questionerName: string) {
+  qaNumber += 1;
   return {
     house: "HR",
     meetingName: "内閣委員会",
     meetingDate: "2026-11-20",
     videoUrl: "https://example.com/video",
+    sourceUrl: `https://example.com/meetings/1/#qa_${qaNumber}`,
     questionerName,
     questionSummary: "質問の要約",
     questionText: "質問の原文",
@@ -66,10 +75,10 @@ describe("MCP diet-questions tools", () => {
     expect(await getQuestions(bill.id)).toEqual([]);
   });
 
-  it("入れ替えた問題とやり取りを、表示順で非公開のまま返す", async () => {
+  it("足した問題とやり取りを、表示順で非公開のまま返す", async () => {
     const bill = await createBill();
 
-    await registry.callTool("replace_bill_diet_questions", {
+    await registry.callTool("upsert_bill_diet_questions", {
       billId: bill.id,
       questions: [
         {
@@ -103,8 +112,8 @@ describe("MCP diet-questions tools", () => {
     ]);
   });
 
-  async function replaceTwo(billId: string, prefix = "問題") {
-    await registry.callTool("replace_bill_diet_questions", {
+  async function upsertTwo(billId: string, prefix = "問題") {
+    await registry.callTool("upsert_bill_diet_questions", {
       billId,
       questions: [
         {
@@ -130,7 +139,7 @@ describe("MCP diet-questions tools", () => {
 
   it("確認した時点の updatedAt を渡すと、議案の問題をまとめて公開でき、非公開にも戻せる", async () => {
     const bill = await createBill();
-    await replaceTwo(bill.id);
+    await upsertTwo(bill.id);
     const { updatedAt } = await getResult(bill.id);
 
     expect(await publish(bill.id, updatedAt)).toMatchObject({
@@ -153,11 +162,18 @@ describe("MCP diet-questions tools", () => {
     ]);
   });
 
-  it("確認した後に入れ替えがあると公開せず stale を返す", async () => {
+  it("確認した後に書き換えがあると公開せず stale を返す", async () => {
     const bill = await createBill();
-    await replaceTwo(bill.id, "古い問題");
-    const { updatedAt } = await getResult(bill.id);
-    await replaceTwo(bill.id, "新しい問題");
+    await upsertTwo(bill.id);
+    const { updatedAt, questions } = await getResult(bill.id);
+    await registry.callTool("upsert_bill_diet_questions", {
+      billId: bill.id,
+      questions: questions.map((q) => ({
+        id: q.id,
+        question: `${q.question}（更新）`,
+        answerSummary: q.answerSummary,
+      })),
+    });
 
     expect(await publish(bill.id, updatedAt)).toEqual({
       ok: false,
@@ -169,9 +185,70 @@ describe("MCP diet-questions tools", () => {
     ]);
   });
 
+  it("公開後に足すと、既存の問題は公開のまま残り、新しい問題だけを公開できる", async () => {
+    const bill = await createBill();
+    await upsertTwo(bill.id);
+    await publish(bill.id, (await getResult(bill.id)).updatedAt);
+    const before = await getQuestions(bill.id);
+    const duplicated = exchange("議員1");
+    duplicated.sourceUrl = before[0].exchanges[0].sourceUrl;
+
+    const result = await registry.callTool("upsert_bill_diet_questions", {
+      billId: bill.id,
+      questions: [
+        {
+          question: "新しい問題",
+          answerSummary: "まとめ",
+          exchanges: [exchange("議員3")],
+        },
+        ...before.map((q, i) => ({
+          id: q.id,
+          question: q.question,
+          answerSummary: q.answerSummary,
+          exchanges: i === 0 ? [duplicated, exchange("議員4")] : [],
+        })),
+      ],
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      insertedQuestions: 1,
+      updatedQuestions: 2,
+      insertedExchanges: 2,
+      skippedExchanges: 1,
+    });
+
+    const after = await getQuestions(bill.id);
+    expect(after.map((q) => [q.question, q.isPublished])).toEqual([
+      ["新しい問題", false],
+      ["問題A", true],
+      ["問題B", true],
+    ]);
+    expect(after[1].exchanges.map((x) => x.questionerName)).toEqual([
+      "議員1",
+      "議員4",
+    ]);
+
+    expect(
+      await publish(bill.id, (await getResult(bill.id)).updatedAt)
+    ).toMatchObject({ ok: true, count: 1 });
+    expect(after.map((q) => q.id).slice(1)).toEqual(before.map((q) => q.id));
+  });
+
+  it("新しい問題にやり取りがなければ入力エラーにする", async () => {
+    const bill = await createBill();
+
+    await expect(
+      registry.callTool("upsert_bill_diet_questions", {
+        billId: bill.id,
+        questions: [{ question: "問題", answerSummary: "まとめ" }],
+      })
+    ).rejects.toThrow();
+    expect(await getQuestions(bill.id)).toEqual([]);
+  });
+
   it("公開済みの議案をもう一度公開しようとすると already_published を返す", async () => {
     const bill = await createBill();
-    await replaceTwo(bill.id);
+    await upsertTwo(bill.id);
     const { updatedAt } = await getResult(bill.id);
     await publish(bill.id, updatedAt);
 
@@ -195,9 +272,9 @@ describe("MCP diet-questions tools", () => {
     ).toEqual({ ok: false, reason: "not_found" });
   });
 
-  it("存在しない議案には入れ替えず not_found を返す", async () => {
+  it("存在しない議案には足さず not_found を返す", async () => {
     expect(
-      await registry.callTool("replace_bill_diet_questions", {
+      await registry.callTool("upsert_bill_diet_questions", {
         billId: "00000000-0000-4000-8000-000000000000",
         questions: [
           {

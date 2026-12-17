@@ -7,8 +7,8 @@ import {
   countDietQuestionsByBillId,
   findDietQuestionsByBillId,
   publishDietQuestionsIfUnchanged,
-  replaceDietQuestions,
   unpublishDietQuestions,
+  upsertDietQuestions,
 } from "@/features/diet-questions/server/repositories/diet-question-repository";
 import {
   type DietExchange,
@@ -41,6 +41,7 @@ function toExchangeOutput(x: DietExchange) {
 
 function toQuestionOutput(q: DietQuestionWithExchanges) {
   return {
+    id: q.id,
     displayOrder: q.display_order,
     question: q.question,
     answerSummary: q.answer_summary,
@@ -58,7 +59,7 @@ export function registerDietQuestionsTools(server: McpServer): void {
     {
       title: "国会での質疑を取得",
       description:
-        "指定議案について国会で問われた問題と、問題ごとの質問・答弁のやり取りを返す。questions は重要な順（displayOrder 1 が最も重要）、各問題の exchanges も表示順。未設定なら空配列。answerSummary は答弁のまとめ、normalHeadingTexts / hardHeadingTexts はやさしい版・くわしい版の記事で、この問題へのリンクを置く見出しの文言。isPublished は公開/非公開。updatedAt は問題のうち最も新しい更新日時（未設定なら null。publish_bill_diet_questions の expectedUpdatedAt に渡す）。",
+        "指定議案について国会で問われた問題と、問題ごとの質問・答弁のやり取りを返す。questions は重要な順（displayOrder 1 が最も重要）、各問題の exchanges も表示順。未設定なら空配列。id は問題の ID で、upsert_bill_diet_questions で既存の問題を指すときに渡す。sourceUrl は国会超速報の該当箇所で、同じ sourceUrl のやり取りは二度は足されない。answerSummary は答弁のまとめ、normalHeadingTexts / hardHeadingTexts はやさしい版・くわしい版の記事で、この問題へのリンクを置く見出しの文言。isPublished は公開/非公開。updatedAt は問題のうち最も新しい更新日時（未設定なら null。publish_bill_diet_questions の expectedUpdatedAt に渡す）。",
       inputSchema: {
         billId: z.string().uuid(),
       },
@@ -74,11 +75,11 @@ export function registerDietQuestionsTools(server: McpServer): void {
   );
 
   server.registerTool(
-    "replace_bill_diet_questions",
+    "upsert_bill_diet_questions",
     {
-      title: "国会での質疑を入れ替え",
+      title: "国会での質疑を追加・更新",
       description:
-        "指定議案の国会での質疑を、渡した内容にまるごと入れ替える（前の分はすべて消える）。questions は重要な順に並べ、各問題の exchanges も表示順に並べる（先頭の数件を吹き出しで見せる）。house は質疑のあった院（HR=衆議院 / HC=参議院）、meetingName は会議名（例: 内閣委員会。院は house で表すので入れない）、meetingDate は YYYY-MM-DD。videoUrl は審議中継の該当箇所、sourceUrl は国会超速報の該当箇所、画像 URL は議員・答弁者の写真で、いずれも任意（入れる場合は http(s) の URL）。questionSummary / answerSummary は AI の要約、questionText / answerText は文字起こしの原文。answererTitle は役職（議員立法の提出者なら会派）。入れ替えた分は非公開になり、公開中だった分も消えるので、確認して publish_bill_diet_questions で公開するまで公開サイトには出ない。議案がなければ ok=false, reason=not_found を返す。",
+        "指定議案の国会での質疑を、渡した並びに揃える。問題は消さない。questions には、その議案の既存の問題をすべて get_bill_diet_questions の id 付きで含め、新しい問題は id なしで加え、全体を重要な順に並べる（既存の問題が1つでも抜けていればエラーで何も変えない）。既存の問題は question / answerSummary / 見出しの文言 / 順位を上書きし、公開状態はそのまま残す（公開中なら書き換えた内容がすぐ公開サイトに出る）。新しい問題は非公開で入り、publish_bill_diet_questions で公開するまで公開サイトには出ない。exchanges は問題の後ろに足すやり取りで、sourceUrl（国会超速報の該当箇所。必須）がその議案ですでに登録済みのものは飛ばす。既存の問題には exchanges を空で渡してよいが、新しい問題には未登録のやり取りが1件以上必要。house は質疑のあった院（HR=衆議院 / HC=参議院）、meetingName は会議名（例: 内閣委員会。院は house で表すので入れない）、meetingDate は YYYY-MM-DD。videoUrl は審議中継の該当箇所、画像 URL は議員・答弁者の写真で、いずれも任意（入れる場合は http(s) の URL）。questionSummary / answerSummary は AI の要約、questionText / answerText は文字起こしの原文。answererTitle は役職（議員立法の提出者なら会派）。足した問題・書き換えた問題・足したやり取り・飛ばしたやり取りの数を返す。議案がなければ ok=false, reason=not_found を返す。",
       inputSchema: {
         billId: z.string().uuid(),
         questions: z.array(dietQuestionInputSchema).min(1),
@@ -88,9 +89,16 @@ export function registerDietQuestionsTools(server: McpServer): void {
       if ((await findBillIdById(billId)) === null) {
         return jsonResult({ ok: false, reason: "not_found" });
       }
-      await replaceDietQuestions(billId, questions);
+      const result = await upsertDietQuestions(billId, questions);
       await invalidateBillsCache();
-      return jsonResult({ ok: true, billId, count: questions.length });
+      return jsonResult({
+        ok: true,
+        billId,
+        insertedQuestions: result.inserted_questions,
+        updatedQuestions: result.updated_questions,
+        insertedExchanges: result.inserted_exchanges,
+        skippedExchanges: result.skipped_exchanges,
+      });
     }
   );
 
@@ -99,7 +107,7 @@ export function registerDietQuestionsTools(server: McpServer): void {
     {
       title: "国会での質疑を公開",
       description:
-        "指定議案の非公開の国会での質疑を、問題すべてまとめて公開する。expectedUpdatedAt には内容を確認した時点の get_bill_diet_questions の updatedAt を渡し、それ以降に入れ替えや書き換えがあった場合は公開せず ok=false, reason=stale を返す。reason は not_found（未設定）/ already_published（公開済み）/ stale のいずれか。",
+        "指定議案の非公開の国会での質疑を、問題すべてまとめて公開する。expectedUpdatedAt には内容を確認した時点の get_bill_diet_questions の updatedAt を渡し、それ以降に upsert_bill_diet_questions で書き換えがあった場合は公開せず ok=false, reason=stale を返す。reason は not_found（未設定）/ already_published（公開済み）/ stale のいずれか。",
       inputSchema: {
         billId: z.string().uuid(),
         expectedUpdatedAt: z.string().datetime({ offset: true }),

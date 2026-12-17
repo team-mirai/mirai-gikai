@@ -153,7 +153,7 @@ export type Database = {
           questioner_image_url: string | null
           questioner_name: string
           questioner_party: string | null
-          source_url: string | null
+          source_url: string
           video_url: string | null
         }
         Insert: {
@@ -174,7 +174,7 @@ export type Database = {
           questioner_image_url?: string | null
           questioner_name: string
           questioner_party?: string | null
-          source_url?: string | null
+          source_url: string
           video_url?: string | null
         }
         Update: {
@@ -195,7 +195,7 @@ export type Database = {
           questioner_image_url?: string | null
           questioner_name?: string
           questioner_party?: string | null
-          source_url?: string | null
+          source_url?: string
           video_url?: string | null
         }
         Relationships: [
@@ -1687,10 +1687,6 @@ export type Database = {
         Args: { p_version_id: string }
         Returns: undefined
       }
-      replace_bill_diet_questions: {
-        Args: { p_bill_id: string; p_questions: Json }
-        Returns: undefined
-      }
       set_active_diet_session: {
         Args: { target_session_id: string }
         Returns: undefined
@@ -1702,6 +1698,10 @@ export type Database = {
       unpublish_reports_by_config_id: {
         Args: { p_config_id: string }
         Returns: undefined
+      }
+      upsert_bill_diet_questions: {
+        Args: { p_bill_id: string; p_questions: Json }
+        Returns: Json
       }
     }
     Enums: {
