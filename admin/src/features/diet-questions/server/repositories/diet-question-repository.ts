@@ -71,26 +71,23 @@ export async function countDietQuestionsByBillId(billId: string) {
 
 /**
  * 議案の非公開の国会での質疑を、expectedUpdatedAt から書き換わっていなければまとめて公開する。
- * 1回の upsert で書き換えた行は同じ updated_at を持つ。公開した問題の数を返す。
+ * expectedUpdatedAt は議案の質疑の最新の更新日時と比べる。公開した問題の数を返す。
  */
 export async function publishDietQuestionsIfUnchanged(
   billId: string,
   expectedUpdatedAt: string
 ) {
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("bill_diet_questions")
-    .update({ is_published: true })
-    .eq("bill_id", billId)
-    .eq("is_published", false)
-    .eq("updated_at", expectedUpdatedAt)
-    .select("id");
+  const { data, error } = await supabase.rpc("publish_bill_diet_questions", {
+    p_bill_id: billId,
+    p_expected_updated_at: expectedUpdatedAt,
+  });
 
   if (error) {
     throw new Error(`Failed to publish diet questions: ${error.message}`);
   }
 
-  return data.length;
+  return data;
 }
 
 /**
@@ -98,16 +95,13 @@ export async function publishDietQuestionsIfUnchanged(
  */
 export async function unpublishDietQuestions(billId: string) {
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("bill_diet_questions")
-    .update({ is_published: false })
-    .eq("bill_id", billId)
-    .eq("is_published", true)
-    .select("id");
+  const { data, error } = await supabase.rpc("unpublish_bill_diet_questions", {
+    p_bill_id: billId,
+  });
 
   if (error) {
     throw new Error(`Failed to unpublish diet questions: ${error.message}`);
   }
 
-  return data.length;
+  return data;
 }

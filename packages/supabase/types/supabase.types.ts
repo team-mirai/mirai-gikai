@@ -1683,6 +1683,10 @@ export type Database = {
         Args: { p_extracted_at: string; p_ids: string[] }
         Returns: undefined
       }
+      publish_bill_diet_questions: {
+        Args: { p_bill_id: string; p_expected_updated_at: string }
+        Returns: number
+      }
       publish_topic_analysis_version: {
         Args: { p_version_id: string }
         Returns: undefined
@@ -1693,6 +1697,10 @@ export type Database = {
       }
       sum_chat_usage_cost: {
         Args: { from_iso: string; to_iso: string }
+        Returns: number
+      }
+      unpublish_bill_diet_questions: {
+        Args: { p_bill_id: string }
         Returns: number
       }
       unpublish_reports_by_config_id: {

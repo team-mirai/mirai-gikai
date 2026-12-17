@@ -92,7 +92,8 @@ begin
     raise exception 'p_questions must be an array';
   end if;
 
-  perform 1 from bill_diet_questions where bill_id = p_bill_id for update;
+  -- 公開・非公開の関数と同じく議案の行をロックし、議案ごとに1つずつ処理する
+  perform 1 from bills where id = p_bill_id for update;
 
   -- 新しい問題はすぐ公開する。ただし既存の問題がすべて非公開なら、議案ごと隠しているとみなして非公開で足す
   publish_new := not exists (
@@ -212,3 +213,62 @@ revoke execute on function public.upsert_bill_diet_questions(uuid, jsonb) from p
 revoke execute on function public.upsert_bill_diet_questions(uuid, jsonb) from anon;
 revoke execute on function public.upsert_bill_diet_questions(uuid, jsonb) from authenticated;
 grant execute on function public.upsert_bill_diet_questions(uuid, jsonb) to service_role;
+
+-- 議案の非公開の質疑をまとめて公開する。確認した時点から書き換わっていれば（議案の質疑の最新の更新日時が違えば）公開せず 0 を返す
+create or replace function publish_bill_diet_questions(
+  p_bill_id uuid,
+  p_expected_updated_at timestamptz
+) returns integer
+language plpgsql
+set search_path = public
+as $$
+declare
+  published integer;
+begin
+  perform 1 from bills where id = p_bill_id for update;
+
+  if (
+    select max(updated_at) from bill_diet_questions where bill_id = p_bill_id
+  ) is distinct from p_expected_updated_at then
+    return 0;
+  end if;
+
+  update bill_diet_questions set is_published = true
+    where bill_id = p_bill_id and not is_published;
+  get diagnostics published = row_count;
+  return published;
+end;
+$$;
+
+comment on function publish_bill_diet_questions is '議案の非公開の質疑をまとめて公開する。確認した時点から書き換わっていれば公開せず 0 を返す';
+
+-- 議案の公開中の質疑をまとめて非公開にする。非公開にした数を返す
+create or replace function unpublish_bill_diet_questions(
+  p_bill_id uuid
+) returns integer
+language plpgsql
+set search_path = public
+as $$
+declare
+  unpublished integer;
+begin
+  perform 1 from bills where id = p_bill_id for update;
+
+  update bill_diet_questions set is_published = false
+    where bill_id = p_bill_id and is_published;
+  get diagnostics unpublished = row_count;
+  return unpublished;
+end;
+$$;
+
+comment on function unpublish_bill_diet_questions is '議案の公開中の質疑をまとめて非公開にする';
+
+revoke execute on function public.publish_bill_diet_questions(uuid, timestamptz) from public;
+revoke execute on function public.publish_bill_diet_questions(uuid, timestamptz) from anon;
+revoke execute on function public.publish_bill_diet_questions(uuid, timestamptz) from authenticated;
+grant execute on function public.publish_bill_diet_questions(uuid, timestamptz) to service_role;
+
+revoke execute on function public.unpublish_bill_diet_questions(uuid) from public;
+revoke execute on function public.unpublish_bill_diet_questions(uuid) from anon;
+revoke execute on function public.unpublish_bill_diet_questions(uuid) from authenticated;
+grant execute on function public.unpublish_bill_diet_questions(uuid) to service_role;
