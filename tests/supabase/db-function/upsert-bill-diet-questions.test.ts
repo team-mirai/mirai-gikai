@@ -74,7 +74,7 @@ describe("upsert_bill_diet_questions", () => {
     for (const id of billIds.splice(0)) await cleanupTestBill(id);
   });
 
-  it("空の議案には、渡した順に表示順を振って非公開で入れる", async () => {
+  it("空の議案には、渡した順に表示順を振って公開で入れる", async () => {
     const billId = await createBillId();
     const { data, error } = await upsert(billId, [
       question("問題A", [exchange("議員1", 1), exchange("議員2", 2)]),
@@ -93,7 +93,7 @@ describe("upsert_bill_diet_questions", () => {
       [1, "問題A"],
       [2, "問題B"],
     ]);
-    expect(rows.every((r) => r.is_published === false)).toBe(true);
+    expect(rows.every((r) => r.is_published === true)).toBe(true);
     expect(rows[0].normal_heading_texts).toEqual(["やさしい版の見出し"]);
     expect(
       rows[0].bill_diet_exchanges.map((x) => [
@@ -103,6 +103,28 @@ describe("upsert_bill_diet_questions", () => {
     ).toEqual([
       [1, "議員1"],
       [2, "議員2"],
+    ]);
+  });
+
+  it("既存の問題がすべて非公開の議案では、新しい問題も非公開で足す", async () => {
+    const billId = await createBillId();
+    await upsert(billId, [question("問題A", [exchange("議員1", 1)])]);
+    const [first] = await fetchQuestions(billId);
+    await adminClient
+      .from("bill_diet_questions")
+      .update({ is_published: false })
+      .eq("id", first.id);
+
+    const { error } = await upsert(billId, [
+      question("問題A", [], first.id),
+      question("新しい問題", [exchange("議員2", 2)]),
+    ]);
+    expect(error).toBeNull();
+
+    const rows = await fetchQuestions(billId);
+    expect(rows.map((r) => [r.question, r.is_published])).toEqual([
+      ["問題A", false],
+      ["新しい問題", false],
     ]);
   });
 
@@ -136,7 +158,7 @@ describe("upsert_bill_diet_questions", () => {
       rows.map((r) => [r.id === first.id, r.question, r.is_published])
     ).toEqual([
       [true, "問題A（更新）", true],
-      [false, "新しい問題", false],
+      [false, "新しい問題", true],
     ]);
     expect(
       rows[0].bill_diet_exchanges.map((x) => [

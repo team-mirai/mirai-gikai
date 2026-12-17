@@ -25,7 +25,7 @@ export async function findDietQuestionsByBillId(billId: string) {
 
 /**
  * 議案の国会での質疑を、渡した並びに揃える。既存の問題は id を残して中身を上書きし、
- * 新しい問題は非公開で足す。やり取りは国会超速報のリンクが未登録のものだけ足す。
+ * 新しい問題はすぐ公開する（議案ごと非公開にしているときは非公開で足す）。やり取りは国会超速報のリンクが未登録のものだけ足す。
  */
 export async function upsertDietQuestions(
   billId: string,

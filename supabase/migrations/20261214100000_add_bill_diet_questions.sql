@@ -86,12 +86,20 @@ declare
   updated_questions integer := 0;
   inserted_exchanges integer := 0;
   skipped_exchanges integer := 0;
+  publish_new boolean;
 begin
   if jsonb_typeof(p_questions) is distinct from 'array' then
     raise exception 'p_questions must be an array';
   end if;
 
   perform 1 from bill_diet_questions where bill_id = p_bill_id for update;
+
+  -- 新しい問題はすぐ公開する。ただし既存の問題がすべて非公開なら、議案ごと隠しているとみなして非公開で足す
+  publish_new := not exists (
+    select 1 from bill_diet_questions where bill_id = p_bill_id
+  ) or exists (
+    select 1 from bill_diet_questions where bill_id = p_bill_id and is_published
+  );
 
   select coalesce(array_agg((e->>'id')::uuid), '{}')
     into passed_ids
@@ -137,14 +145,15 @@ begin
     else
       insert into bill_diet_questions (
         bill_id, display_order, question, answer_summary,
-        normal_heading_texts, hard_heading_texts
+        normal_heading_texts, hard_heading_texts, is_published
       ) values (
         p_bill_id,
         q_order,
         q->>'question',
         q->>'answer_summary',
         coalesce(array(select jsonb_array_elements_text(q->'normal_heading_texts')), '{}'),
-        coalesce(array(select jsonb_array_elements_text(q->'hard_heading_texts')), '{}')
+        coalesce(array(select jsonb_array_elements_text(q->'hard_heading_texts')), '{}'),
+        publish_new
       ) returning id into q_id;
       inserted_questions := inserted_questions + 1;
       x_order := 0;
@@ -197,7 +206,7 @@ begin
 end;
 $$;
 
-comment on function upsert_bill_diet_questions is '議案の国会での質疑を、渡した並びに揃える。既存の問題は id を残して中身を上書きし、新しい問題は非公開で足す。やり取りは国会超速報のリンクが未登録のものだけ後ろに足す';
+comment on function upsert_bill_diet_questions is '議案の国会での質疑を、渡した並びに揃える。既存の問題は id を残して中身を上書きし、新しい問題はすぐ公開する（既存の問題がすべて非公開の議案では非公開で足す）。やり取りは国会超速報のリンクが未登録のものだけ後ろに足す';
 
 revoke execute on function public.upsert_bill_diet_questions(uuid, jsonb) from public;
 revoke execute on function public.upsert_bill_diet_questions(uuid, jsonb) from anon;
