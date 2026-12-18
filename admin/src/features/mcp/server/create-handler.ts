@@ -8,6 +8,7 @@ import { registerBillMilestoneTools } from "./tools/register-bill-milestone-tool
 import { registerBillVideosTools } from "./tools/register-bill-videos-tools";
 import { registerBillsTools } from "./tools/register-bills-tools";
 import { registerChatUsageTools } from "./tools/register-chat-usage-tools";
+import { registerDietQuestionsTools } from "./tools/register-diet-questions-tools";
 import { registerDietSessionsTools } from "./tools/register-diet-sessions-tools";
 import { registerInterviewMetricsTools } from "./tools/register-interview-metrics-tools";
 import { registerInterviewTools } from "./tools/register-interview-tools";
@@ -27,6 +28,7 @@ export function createAdminMcpHandler() {
       registerBillsTools(server);
       registerBillVideosTools(server);
       registerChatUsageTools(server);
+      registerDietQuestionsTools(server);
       registerDietSessionsTools(server);
       registerInterviewMetricsTools(server);
       registerInterviewTools(server);
