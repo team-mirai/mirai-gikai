@@ -37,7 +37,7 @@ minimumReleaseAgeExclude:
 overrides:
   # next@15.5.29 pins postcss 8.4.31 (GHSA-6g55-p6wh-862q, GHSA-r28c-9q8g-f849).
   # Next 16 ships postcss 8.5, so 8.5 is compatible. Remove once next stops pinning a vulnerable postcss.
-  postcss@<8.5.18: 8.5.34
+  postcss@<8.5.18: 8.5.35
   # @tailwindcss/typography@0.5.20 pins postcss-selector-parser 6.0.10 (GHSA-rj75-hqrm-r3gf).
   # 6.1 is a same-major release. Remove once typography stops pinning a vulnerable version.
   postcss-selector-parser@<6.1.5: 6.1.6
@@ -46,7 +46,7 @@ overrides:
   prismjs@<1.30.0: 1.30.0
   # streamdown@1 / rehype-katex@7 / micromark-extension-math@3 only accept katex ^0.16 (GHSA-238p-pmpm-9mq7).
   # renderToString API is unchanged in 0.18. Remove once they accept katex >=0.18.2.
-  katex@<0.18.2: 0.18.2
+  katex@<0.18.2: 0.19.1
   # @scalar/api-reference-react@0.9 (web) > @ai-sdk/vue@3.0.33 pins @ai-sdk/provider-utils 4.0.5 (GHSA-866g-f22w-33x8).
   # Newer Scalar ships CSS that Next 15 Turbopack cannot parse. Remove once Scalar is upgraded.
   "@ai-sdk/provider-utils@>=4.0.0 <4.0.33": 4.0.69
