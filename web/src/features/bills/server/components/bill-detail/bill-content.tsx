@@ -1,18 +1,30 @@
-import { parseMarkdown } from "@/lib/markdown";
+import { DietQuestionLink } from "@/features/diet-questions/client/components/diet-question-link";
+import { DietQuestionsSection } from "@/features/diet-questions/client/components/diet-questions-section";
+import type { PublishedDietQuestion } from "@/features/diet-questions/shared/types";
+import { type ParseMarkdownOptions, parseMarkdown } from "@/lib/markdown";
 import type { BillWithContent } from "../../../shared/types";
 
 interface BillContentProps {
   bill: BillWithContent;
+  dietQuestions?: PublishedDietQuestion[];
 }
 
-export async function BillContent({ bill }: BillContentProps) {
+export async function BillContent({
+  bill,
+  dietQuestions = [],
+}: BillContentProps) {
   const markdownContent = bill.bill_content?.content;
 
   if (!markdownContent) {
     return null;
   }
 
-  const content = await parseMarkdown(markdownContent);
+  const content = await parseMarkdown(markdownContent, {
+    dietQuestions: toDietQuestionsOption(
+      dietQuestions,
+      bill.bill_content?.difficulty_level === "hard"
+    ),
+  });
 
   return (
     <div
@@ -26,7 +38,7 @@ export async function BillContent({ bill }: BillContentProps) {
             [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4
             [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4
             [&_li]:mb-4 [&_li>ul]:mt-4 [&_li>ol]:mt-4
-            [&_a]:!underline [&_a]:!underline-offset-[3px]
+            [&_a:not([data-diet-question-link])]:!underline [&_a]:!underline-offset-[3px]
             [&_a:hover]:opacity-70
             [&_blockquote]:border-l-4 [&_blockquote]:border-gray-300
             [&_blockquote]:pl-4
@@ -43,4 +55,25 @@ export async function BillContent({ bill }: BillContentProps) {
       {content}
     </div>
   );
+}
+
+function toDietQuestionsOption(
+  questions: PublishedDietQuestion[],
+  isHard: boolean
+): ParseMarkdownOptions["dietQuestions"] {
+  if (questions.length === 0) return undefined;
+  const questionTexts = new Map(questions.map((q) => [q.id, q.question]));
+  return {
+    links: questions.map((q) => ({
+      questionId: q.id,
+      headingTexts: isHard ? q.hard_heading_texts : q.normal_heading_texts,
+    })),
+    Section: () => <DietQuestionsSection questions={questions} />,
+    Link: ({ questionId }) => (
+      <DietQuestionLink
+        questionId={questionId}
+        question={questionTexts.get(questionId) ?? ""}
+      />
+    ),
+  };
 }
