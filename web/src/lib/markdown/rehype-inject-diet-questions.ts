@@ -1,3 +1,4 @@
+import { normalizeHeadingText } from "@mirai-gikai/shared/diet-questions/heading-text";
 import type { Element, ElementContent, Root, RootContent } from "hast";
 import type { Plugin } from "unified";
 
@@ -11,14 +12,6 @@ export interface RehypeInjectDietQuestionsOptions {
 }
 
 const FAQ_HEADING = "よくある質問";
-
-/** 前後の空白と、先頭の絵文字や記号を除く */
-export function normalizeHeadingText(text: string): string {
-  return text
-    .trim()
-    .replace(/^[^\p{L}\p{N}]+/u, "")
-    .trim();
-}
 
 function textOf(node: RootContent | ElementContent): string {
   if (node.type === "text") return node.value;

@@ -59,3 +59,14 @@ export const dietQuestionInputSchema = z
   });
 
 export type DietQuestionInput = z.infer<typeof dietQuestionInputSchema>;
+
+export const dietQuestionSettingsInputSchema = z.object({
+  normalHeadingTexts: z.array(requiredText),
+  hardHeadingTexts: z.array(requiredText),
+  isPublished: z.boolean(),
+  expectedUpdatedAt: z.iso.datetime({ offset: true }),
+});
+
+export type DietQuestionSettingsInput = z.infer<
+  typeof dietQuestionSettingsInputSchema
+>;

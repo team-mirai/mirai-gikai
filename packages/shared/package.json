@@ -143,6 +143,10 @@
     "./db/fetch-all-pages": {
       "types": "./src/db/fetch-all-pages.ts",
       "default": "./src/db/fetch-all-pages.ts"
+    },
+    "./diet-questions/heading-text": {
+      "types": "./src/diet-questions/heading-text.ts",
+      "default": "./src/diet-questions/heading-text.ts"
     }
   },
   "dependencies": {

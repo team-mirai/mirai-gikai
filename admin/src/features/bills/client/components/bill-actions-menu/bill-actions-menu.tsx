@@ -5,6 +5,7 @@ import {
   Edit,
   FileText,
   Flag,
+  Landmark,
   type LucideIcon,
   MessageCircle,
   MoreVertical,
@@ -85,6 +86,12 @@ export function BillActionsMenu({ billId, billName }: BillActionsMenuProps) {
             icon={Flag}
           >
             誤り報告
+          </BillActionMenuLink>
+          <BillActionMenuLink
+            href={routes.billDietQuestions(billId) as Route}
+            icon={Landmark}
+          >
+            国会での質疑
           </BillActionMenuLink>
           <div className="my-1 border-t" />
           <DuplicateBillButton billId={billId} billName={billName} />

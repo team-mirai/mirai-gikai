@@ -1,7 +1,10 @@
 import "server-only";
 
 import { createAdminClient } from "@mirai-gikai/supabase";
-import type { DietQuestionInput } from "../../shared/types";
+import type {
+  DietQuestionInput,
+  DietQuestionSettingsInput,
+} from "../../shared/types";
 import { toUpsertDietQuestionsPayload } from "../../shared/utils/to-upsert-diet-questions-payload";
 
 /**
@@ -104,4 +107,33 @@ export async function unpublishDietQuestions(billId: string) {
   }
 
   return data;
+}
+
+/**
+ * 問題1件の、リンクを置く見出しの文言と公開状態を書き換える。
+ * 自動の取り込みなどで expectedUpdatedAt から書き換わっていれば、何もせず false を返す。
+ */
+export async function updateDietQuestionSettingsIfUnchanged(
+  billId: string,
+  questionId: string,
+  input: DietQuestionSettingsInput
+) {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("bill_diet_questions")
+    .update({
+      normal_heading_texts: input.normalHeadingTexts,
+      hard_heading_texts: input.hardHeadingTexts,
+      is_published: input.isPublished,
+    })
+    .eq("id", questionId)
+    .eq("bill_id", billId)
+    .eq("updated_at", input.expectedUpdatedAt)
+    .select("id");
+
+  if (error) {
+    throw new Error(`Failed to update diet question: ${error.message}`);
+  }
+
+  return data.length > 0;
 }
