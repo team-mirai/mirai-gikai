@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import type { DifficultyLevel } from "@/features/bills-edit/shared/types/bill-contents";
 import { saveDietQuestionSettings } from "../../server/actions/save-diet-question-settings";
 import type { DietQuestionWithExchanges } from "../../shared/types";
-import { matchSavedHeadings } from "../../shared/utils/article-headings";
+import { matchSavedHeadings } from "../../shared/utils/match-saved-headings";
 import { HeadingChoices } from "./heading-choices";
 
 const VERSION_LABELS: Record<DifficultyLevel, string> = {
