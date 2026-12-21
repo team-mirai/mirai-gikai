@@ -1,7 +1,7 @@
 import { normalizeHeadingText } from "@mirai-gikai/shared/diet-questions/heading-text";
 
 const H3_PATTERN = /^ {0,3}###[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
-const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})/;
+const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 const FAQ_HEADING_PATTERN = /^Q[.．]/;
 
 /** 公開サイトで表示される見出しの文言と揃えるため、リンク・強調・コードの記法を外す */
@@ -9,6 +9,7 @@ function stripInlineMarkdown(text: string): string {
   return text
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/(\*\*|__|~~|`)/g, "")
+    .replace(/(\*|_)(\S(?:.*?\S)?)\1/g, "$2")
     .trim();
 }
 
@@ -24,13 +25,20 @@ export function extractArticleHeadings(markdown: string): string[] {
   for (const line of markdown.split(/\r?\n/)) {
     const fenceMatch = line.match(FENCE_PATTERN);
     if (fenceMatch) {
-      const marker = fenceMatch[1];
+      const [, marker, rest] = fenceMatch;
       if (fence === null) {
         fence = marker;
-      } else if (marker[0] === fence[0] && marker.length >= fence.length) {
-        fence = null;
+        continue;
       }
-      continue;
+      // 閉じるフェンスは、開いたものと同じ記号で同じ長さ以上、後ろは空白だけ
+      if (
+        marker[0] === fence[0] &&
+        marker.length >= fence.length &&
+        rest.trim() === ""
+      ) {
+        fence = null;
+        continue;
+      }
     }
     if (fence !== null) continue;
 

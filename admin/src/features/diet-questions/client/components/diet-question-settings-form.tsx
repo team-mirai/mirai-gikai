@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeHeadingText } from "@mirai-gikai/shared/diet-questions/heading-text";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -26,21 +27,25 @@ interface DietQuestionSettingsFormProps {
 }
 
 function useHeadingSelection(savedTexts: string[], headings: string[]) {
-  const initial = matchSavedHeadings(savedTexts, headings);
-  const [selected, setSelected] = useState(initial.selected);
-  const [missing, setMissing] = useState(initial.missing);
+  // 記事の見出しは保存後の再読み込みで変わりうるので、選んだ文言だけを持ち、突き合わせは毎回やり直す
+  const [texts, setTexts] = useState(savedTexts);
+  const { selected, missing } = matchSavedHeadings(texts, headings);
+  const sameHeading = (a: string, b: string) =>
+    normalizeHeadingText(a) === normalizeHeadingText(b);
 
   return {
     selected,
     missing,
     toggle: (heading: string, checked: boolean) =>
-      setSelected((prev) =>
-        checked ? [...prev, heading] : prev.filter((h) => h !== heading)
+      setTexts((prev) =>
+        checked
+          ? [...prev, heading]
+          : prev.filter((t) => !sameHeading(t, heading))
       ),
     removeMissing: (text: string) =>
-      setMissing((prev) => prev.filter((t) => t !== text)),
+      setTexts((prev) => prev.filter((t) => t !== text)),
     // 記事の順に並べ、記事にない文言は外されるまで残す
-    texts: () => [...headings.filter((h) => selected.includes(h)), ...missing],
+    texts: () => [...selected, ...missing],
   };
 }
 

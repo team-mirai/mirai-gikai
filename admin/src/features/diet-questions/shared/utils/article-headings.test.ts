@@ -43,6 +43,20 @@ describe("extractArticleHeadings", () => {
     expect(headings).toHaveLength(3);
   });
 
+  it("* や _ の強調の記法も外す", () => {
+    expect(
+      extractArticleHeadings("### *強調*の見出し\n### _下線_の見出し")
+    ).toEqual(["強調の見出し", "下線の見出し"]);
+  });
+
+  it("後ろに文字のあるフェンスは閉じるフェンスとみなさない", () => {
+    const markdown = ["~~~", "~~~text", "### 偽", "~~~", "", "### 本物"].join(
+      "\n"
+    );
+
+    expect(extractArticleHeadings(markdown)).toEqual(["本物"]);
+  });
+
   it("見出しがなければ空配列を返す", () => {
     expect(extractArticleHeadings("")).toEqual([]);
     expect(extractArticleHeadings("## 大見出しだけ\n\n本文")).toEqual([]);

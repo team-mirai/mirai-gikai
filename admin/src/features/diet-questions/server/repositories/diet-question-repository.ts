@@ -119,21 +119,21 @@ export async function updateDietQuestionSettingsIfUnchanged(
   input: DietQuestionSettingsInput
 ) {
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("bill_diet_questions")
-    .update({
-      normal_heading_texts: input.normalHeadingTexts,
-      hard_heading_texts: input.hardHeadingTexts,
-      is_published: input.isPublished,
-    })
-    .eq("id", questionId)
-    .eq("bill_id", billId)
-    .eq("updated_at", input.expectedUpdatedAt)
-    .select("id");
+  const { data, error } = await supabase.rpc(
+    "update_bill_diet_question_settings",
+    {
+      p_bill_id: billId,
+      p_question_id: questionId,
+      p_normal_heading_texts: input.normalHeadingTexts,
+      p_hard_heading_texts: input.hardHeadingTexts,
+      p_is_published: input.isPublished,
+      p_expected_updated_at: input.expectedUpdatedAt,
+    }
+  );
 
   if (error) {
     throw new Error(`Failed to update diet question: ${error.message}`);
   }
 
-  return data.length > 0;
+  return data;
 }

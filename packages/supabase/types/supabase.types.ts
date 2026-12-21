@@ -1707,6 +1707,17 @@ export type Database = {
         Args: { p_config_id: string }
         Returns: undefined
       }
+      update_bill_diet_question_settings: {
+        Args: {
+          p_bill_id: string
+          p_expected_updated_at: string
+          p_hard_heading_texts: string[]
+          p_is_published: boolean
+          p_normal_heading_texts: string[]
+          p_question_id: string
+        }
+        Returns: boolean
+      }
       upsert_bill_diet_questions: {
         Args: { p_bill_id: string; p_questions: Json }
         Returns: Json

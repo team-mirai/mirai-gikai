@@ -17,8 +17,6 @@ export async function saveDietQuestionSettings(
   questionId: string,
   data: DietQuestionSettingsInput
 ): Promise<{ success: true } | { success: false; error: string }> {
-  await requireAdmin();
-
   const parsed = dietQuestionSettingsInputSchema.safeParse(data);
   if (!parsed.success) {
     return {
@@ -28,6 +26,7 @@ export async function saveDietQuestionSettings(
   }
 
   try {
+    await requireAdmin();
     const updated = await updateDietQuestionSettingsIfUnchanged(
       billId,
       questionId,
