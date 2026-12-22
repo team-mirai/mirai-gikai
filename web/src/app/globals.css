@@ -91,6 +91,14 @@
   --color-stance-against-badge-bg: #ffeaea;
   --color-stance-neutral: #805f34;
   --color-stance-neutral-badge-bg: #f7e8db;
+  /* 国会での質疑（吹き出しは国会超速報の見た目にそろえる） */
+  --color-diet-question-border: #d0dad7;
+  --color-diet-answer-bg: #e2f6f3;
+  --color-diet-answer-border: #bcecd3;
+  --color-diet-original-divider: #b5c1be;
+  --color-diet-answer-original-divider: #7be0cc;
+  --color-ai-summary-badge: #805f34;
+  --color-ai-summary-badge-bg: #f7e8db;
 
   /* Reaction */
   --color-mirai-reaction-active: #dd425f;
