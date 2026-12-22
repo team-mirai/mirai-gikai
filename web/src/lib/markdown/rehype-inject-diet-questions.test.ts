@@ -98,6 +98,22 @@ describe("rehypeInjectDietQuestions", () => {
     );
   });
 
+  it("1つの問題が正規化すると同じになる見出しを複数持っていても、リンクには1回だけ入れる", async () => {
+    const html = await render(article, [
+      {
+        questionId: "q1",
+        headingTexts: [
+          "関係ない情報は消します",
+          "✅ 関係ない情報は消します",
+          "関係ない情報は消します",
+        ],
+      },
+      { questionId: "q2", headingTexts: ["関係ない情報は消します"] },
+    ]);
+
+    expect(html).toContain('<DietLink questionIds="q1,q2"></DietLink>');
+  });
+
   it("見出しの前後の空白と先頭の絵文字は無視して比べ、一致しない見出しには何もしない", async () => {
     const html = await render(
       "## 概要\n\n### ✅  許可が必要です \n\n本文\n\n### 別の見出し\n\n本文2",

@@ -49,10 +49,11 @@ export const rehypeInjectDietQuestions: Plugin<
     for (const { questionId, headingTexts } of links) {
       for (const text of headingTexts) {
         const key = normalizeHeadingText(text);
-        questionIdsByHeading.set(key, [
-          ...(questionIdsByHeading.get(key) ?? []),
-          questionId,
-        ]);
+        const ids = questionIdsByHeading.get(key) ?? [];
+        // 正規化すると同じになる見出しを1つの問題が複数持っていても、リンクは1件にする
+        if (!ids.includes(questionId)) {
+          questionIdsByHeading.set(key, [...ids, questionId]);
+        }
       }
     }
 
