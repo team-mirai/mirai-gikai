@@ -171,6 +171,54 @@ describe("upsert_bill_diet_questions", () => {
     ]);
   });
 
+  it("登録済みのやり取りには、渡された顔写真の URL だけを入れ直し、渡されなければ今の URL を残す", async () => {
+    const billId = await createBillId();
+    await upsert(billId, [
+      question("問題A", [
+        exchange("議員1", 1),
+        {
+          ...exchange("議員2", 2),
+          answerer_image_url: "https://example.com/answerer-old.png",
+        } as ExchangePayload,
+      ]),
+    ]);
+    const [first] = await fetchQuestions(billId);
+
+    const { data, error } = await upsert(billId, [
+      question(
+        "問題A",
+        [
+          {
+            ...exchange("議員1", 1),
+            question_summary: "書き換えない要約",
+            questioner_image_url: "https://example.com/questioner.png",
+          } as ExchangePayload,
+          exchange("議員2", 2),
+        ],
+        first.id
+      ),
+    ]);
+    expect(error).toBeNull();
+    expect(data).toEqual({
+      inserted_questions: 0,
+      updated_questions: 1,
+      inserted_exchanges: 0,
+      skipped_exchanges: 2,
+    });
+
+    const [row] = await fetchQuestions(billId);
+    expect(
+      row.bill_diet_exchanges.map((x) => [
+        x.question_summary,
+        x.questioner_image_url,
+        x.answerer_image_url,
+      ])
+    ).toEqual([
+      ["質問の要約", "https://example.com/questioner.png", null],
+      ["質問の要約", null, "https://example.com/answerer-old.png"],
+    ]);
+  });
+
   it("既存の問題の並びを入れ替えられる", async () => {
     const billId = await createBillId();
     await upsert(billId, [
