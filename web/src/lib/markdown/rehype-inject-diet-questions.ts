@@ -4,7 +4,7 @@ import type { Plugin } from "unified";
 export interface RehypeInjectDietQuestionsOptions {
   /** 「国会での質疑」のセクションとして差し込むタグ名 */
   sectionTagName: string;
-  /** 記事の項目の下に差し込むリンクのタグ名。questionId を props で渡す */
+  /** 記事の項目の下に差し込むリンクのタグ名。項目ごとに1つ置き、questionIds をカンマ区切りの props で渡す */
   linkTagName: string;
   /** 問題ごとの、リンクを置く見出しの文言 */
   links: { questionId: string; headingTexts: string[] }[];
@@ -36,7 +36,7 @@ function element(tagName: string, properties = {}): Element {
 
 /**
  * rehypeWrapSections の後に使う。options を渡さなければ何もしない。「よくある質問」のセクションのすぐ後に「国会での質疑」の
- * セクションを差し込み、見出しの文言が一致する項目の最後に、その問題へのリンクを差し込む。
+ * セクションを差し込み、見出しの文言が一致する項目の最後に、その項目に紐づく問題へのリンクをまとめて1つ差し込む。
  */
 export const rehypeInjectDietQuestions: Plugin<
   [RehypeInjectDietQuestionsOptions | undefined],
@@ -96,8 +96,8 @@ function injectLinks(
   let pending: string[] = [];
 
   const flush = () => {
-    for (const questionId of pending) {
-      result.push(element(linkTagName, { questionId }));
+    if (pending.length > 0) {
+      result.push(element(linkTagName, { questionIds: pending.join(",") }));
     }
     pending = [];
   };
