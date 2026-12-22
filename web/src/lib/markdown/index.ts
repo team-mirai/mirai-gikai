@@ -38,7 +38,8 @@ export interface ParseMarkdownOptions {
   dietQuestions?: {
     links: RehypeInjectDietQuestionsOptions["links"];
     Section: ComponentType;
-    Link: ComponentType<{ questionId: string }>;
+    /** 1つの項目に紐づく問題の id をカンマ区切りで受け取る */
+    Link: ComponentType<{ questionIds: string }>;
   };
 }
 

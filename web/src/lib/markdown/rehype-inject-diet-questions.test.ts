@@ -70,7 +70,7 @@ describe("rehypeInjectDietQuestions", () => {
     ]);
 
     expect(html).toContain(
-      '<p>許可の説明</p><DietLink questionId="q1"></DietLink><h3>関係ない情報は消します</h3>'
+      '<p>許可の説明</p><DietLink questionIds="q1"></DietLink><h3>関係ない情報は消します</h3>'
     );
   });
 
@@ -83,19 +83,35 @@ describe("rehypeInjectDietQuestions", () => {
     ]);
 
     expect(html).toContain(
-      '<p>答え</p><DietLink questionId="q2"></DietLink></section>'
+      '<p>答え</p><DietLink questionIds="q2"></DietLink></section>'
     );
   });
 
-  it("同じ見出しに複数の問題が紐づくときは、渡した順に並べる", async () => {
+  it("同じ見出しに複数の問題が紐づくときは、リンクを1つにまとめて渡した順に並べる", async () => {
     const html = await render(article, [
       { questionId: "q1", headingTexts: ["関係ない情報は消します"] },
       { questionId: "q2", headingTexts: ["関係ない情報は消します"] },
     ]);
 
     expect(html).toContain(
-      '<p>消去の説明</p><DietLink questionId="q1"></DietLink><DietLink questionId="q2"></DietLink></section>'
+      '<p>消去の説明</p><DietLink questionIds="q1,q2"></DietLink></section>'
     );
+  });
+
+  it("1つの問題が正規化すると同じになる見出しを複数持っていても、リンクには1回だけ入れる", async () => {
+    const html = await render(article, [
+      {
+        questionId: "q1",
+        headingTexts: [
+          "関係ない情報は消します",
+          "✅ 関係ない情報は消します",
+          "関係ない情報は消します",
+        ],
+      },
+      { questionId: "q2", headingTexts: ["関係ない情報は消します"] },
+    ]);
+
+    expect(html).toContain('<DietLink questionIds="q1,q2"></DietLink>');
   });
 
   it("見出しの前後の空白と先頭の絵文字は無視して比べ、一致しない見出しには何もしない", async () => {
@@ -108,8 +124,8 @@ describe("rehypeInjectDietQuestions", () => {
     );
 
     expect(html).toContain(
-      '<p>本文</p><DietLink questionId="q1"></DietLink><h3>別の見出し</h3>'
+      '<p>本文</p><DietLink questionIds="q1"></DietLink><h3>別の見出し</h3>'
     );
-    expect(html).not.toContain('questionId="q3"');
+    expect(html).not.toContain("q3");
   });
 });
