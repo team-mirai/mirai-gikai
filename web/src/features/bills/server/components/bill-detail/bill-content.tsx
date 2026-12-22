@@ -69,10 +69,12 @@ function toDietQuestionsOption(
       headingTexts: isHard ? q.hard_heading_texts : q.normal_heading_texts,
     })),
     Section: () => <DietQuestionsSection questions={questions} />,
-    Link: ({ questionId }) => (
+    Link: ({ questionIds }) => (
       <DietQuestionLink
-        questionId={questionId}
-        question={questionTexts.get(questionId) ?? ""}
+        questions={questionIds.split(",").flatMap((id) => {
+          const question = questionTexts.get(id);
+          return question === undefined ? [] : [{ id, question }];
+        })}
       />
     ),
   };
