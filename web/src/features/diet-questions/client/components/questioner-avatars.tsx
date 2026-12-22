@@ -24,6 +24,7 @@ export function QuestionerAvatars({ questioners }: QuestionerAvatarsProps) {
             key={q.name}
             name={q.name}
             imageUrl={q.imageUrl}
+            side="question"
             className="-ml-1.5 size-6 ring-2 ring-white first:ml-0"
           />
         ))}

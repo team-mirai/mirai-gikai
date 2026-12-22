@@ -96,6 +96,7 @@ function Message({
       <SpeakerAvatar
         name={name}
         imageUrl={imageUrl}
+        side={isAnswer ? "answer" : "question"}
         className="max-sm:size-8"
       />
       <div
