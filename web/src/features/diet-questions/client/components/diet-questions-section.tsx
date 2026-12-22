@@ -1,6 +1,11 @@
 import type { PublishedDietQuestion } from "../../shared/types";
+import {
+  listPortraitCredits,
+  listSpeakers,
+} from "../../shared/utils/speaker-portrait-utils";
 import { DietQuestionCard } from "./diet-question-card";
 import { DietQuestionRow } from "./diet-question-row";
+import { PortraitCredits } from "./portrait-credits";
 
 const OPENED_QUESTIONS = 3;
 
@@ -42,6 +47,9 @@ export function DietQuestionsSection({ questions }: DietQuestionsSectionProps) {
             ))}
           </div>
         )}
+        <PortraitCredits
+          credits={listPortraitCredits(listSpeakers(questions))}
+        />
       </section>
     </>
   );
