@@ -38,7 +38,7 @@ export type PublishedDietQuestion = Pick<
   | "normal_heading_texts"
   | "hard_heading_texts"
 > & {
-  /** 先頭の数件のやり取り。吹き出しで見せる分だけ取る */
+  /** 吹き出しで見せる数件のやり取り。チームみらいの議員のやり取りが先に来る */
   exchanges: DietExchange[];
   /** すべてのやり取りの質問者。件数と議員の一覧に使う */
   exchange_questioners: DietExchangeQuestioner[];

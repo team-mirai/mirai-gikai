@@ -1,7 +1,7 @@
 import { HOUSE_LABELS } from "@/features/bills/shared/types";
 import type { DietExchange, DietExchangeQuestioner } from "../types";
 
-const MIRAI_PARTY = "チームみらい";
+export const MIRAI_PARTY = "チームみらい";
 
 /** 論点ごとに吹き出しで見せるやり取りの数 */
 export const SHOWN_EXCHANGE_COUNT = 3;
@@ -17,6 +17,21 @@ export function countExchanges(
   questions: { exchange_questioners: unknown[] }[]
 ): number {
   return questions.reduce((sum, q) => sum + q.exchange_questioners.length, 0);
+}
+
+/**
+ * 吹き出しで見せるやり取りを選ぶ。チームみらいの議員のやり取りを先に置き、
+ * 残りを表示順の先頭から埋める。どちらも表示順に並んでいる前提
+ */
+export function pickShownExchanges<T extends { id: string }>(
+  headExchanges: T[],
+  miraiExchanges: T[]
+): T[] {
+  const miraiIds = new Set(miraiExchanges.map((x) => x.id));
+  return [
+    ...miraiExchanges,
+    ...headExchanges.filter((x) => !miraiIds.has(x.id)),
+  ].slice(0, SHOWN_EXCHANGE_COUNT);
 }
 
 /**
