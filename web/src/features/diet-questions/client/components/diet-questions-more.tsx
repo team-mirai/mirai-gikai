@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,26 +9,27 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import type { PublishedDietQuestion } from "../../shared/types";
-import {
-  countExchanges,
-  dietQuestionAnchorId,
-} from "../../shared/utils/diet-question-utils";
+import { dietQuestionAnchorId } from "../../shared/utils/diet-question-utils";
 import { useOpenOnAnchor } from "../hooks/use-open-on-anchor";
 import { DietQuestionRow } from "./diet-question-row";
+
+/** 閉じているときにも並べておく論点の数 */
+const VISIBLE_ROWS = 5;
 
 interface DietQuestionsMoreProps {
   questions: PublishedDietQuestion[];
 }
 
 /**
- * 上位以外の論点は、一覧ごと閉じておく。記事のリンクで中の論点が
- * 指されたら一覧を開き、その論点までスクロールする
+ * 上位以外の論点は、はじめの数件だけ並べて残りは閉じておく。記事のリンクで
+ * 閉じた中の論点が指されたら残りを開き、その論点までスクロールする
  */
 export function DietQuestionsMore({ questions }: DietQuestionsMoreProps) {
-  const anchorIds = questions.map((q) => dietQuestionAnchorId(q.id));
+  const visible = questions.slice(0, VISIBLE_ROWS);
+  const hidden = questions.slice(VISIBLE_ROWS);
+  const anchorIds = hidden.map((q) => dietQuestionAnchorId(q.id));
   const [open, setOpen, target] = useOpenOnAnchor(anchorIds);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const exchangeCount = countExchanges(questions);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   // 閉じているあいだは中の論点が隠れていてブラウザがスクロールできないので、開いてから動かす。
   // target は指されるたびに作り直されるので、手で開いたときにはスクロールしない
@@ -37,53 +38,55 @@ export function DietQuestionsMore({ questions }: DietQuestionsMoreProps) {
     document.getElementById(target.id)?.scrollIntoView({ block: "start" });
   }, [target]);
 
-  const close = () => {
-    setOpen(false);
-    triggerRef.current?.scrollIntoView({ block: "nearest" });
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (next) return;
+    // 閉じると一覧が縮んでボタンが画面の上へ外れるので、縮んだあとのボタンの位置へ戻す
+    requestAnimationFrame(() =>
+      toggleRef.current?.scrollIntoView({ block: "nearest" })
+    );
   };
 
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="group/more border-t border-mirai-border pt-4"
-    >
-      <CollapsibleTrigger asChild>
-        <Button
-          ref={triggerRef}
-          variant="ghost"
-          className="h-auto w-full scroll-mt-28 justify-between gap-3 whitespace-normal rounded-xl border border-mirai-border px-4 py-3 text-left hover:bg-transparent"
-        >
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[15px] font-bold text-mirai-text">
-              ほかに国会で質問されたこと
-            </span>
-            <span className="text-xs font-normal text-mirai-text-note">
-              {`${questions.length}の論点・質疑 ${exchangeCount}件`}
-            </span>
-          </span>
-          <ChevronDown className="size-4 shrink-0 text-mirai-text-muted transition-transform group-data-[state=open]/more:rotate-180" />
-        </Button>
-      </CollapsibleTrigger>
-      {/* 記事のリンクから開けるよう、閉じていても各論点を置いておく。
-          forceMount では Radix が hidden 属性を付けないので、閉じたときはクラスで隠す */}
-      <CollapsibleContent forceMount className="data-[state=closed]:hidden">
-        <div className="mt-2">
-          {questions.map((q) => (
-            <DietQuestionRow key={q.id} question={q} />
-          ))}
-        </div>
-        <div className="flex justify-center pt-4">
-          <Button
-            variant="outline"
-            onClick={close}
-            className="h-11 border-mirai-text px-6 text-mirai-text shadow-none has-[>svg]:px-6"
-          >
-            閉じる
-            <ChevronUp className="size-4 text-mirai-text-muted" />
-          </Button>
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+    <div>
+      <div className="text-sm font-bold text-mirai-text">
+        ほかに国会で質問されたこと
+      </div>
+      <Collapsible
+        open={open}
+        onOpenChange={onOpenChange}
+        className="group/more mt-2"
+      >
+        {visible.map((q) => (
+          <DietQuestionRow key={q.id} question={q} />
+        ))}
+        {hidden.length > 0 && (
+          <>
+            {/* 記事のリンクから開けるよう、閉じていても各論点を置いておく。
+                forceMount では Radix が hidden 属性を付けないので、閉じたときはクラスで隠す */}
+            <CollapsibleContent
+              forceMount
+              className="data-[state=closed]:hidden"
+            >
+              {hidden.map((q) => (
+                <DietQuestionRow key={q.id} question={q} />
+              ))}
+            </CollapsibleContent>
+            <div className="flex justify-center pt-4">
+              <CollapsibleTrigger asChild>
+                <Button
+                  ref={toggleRef}
+                  variant="outline"
+                  className="h-11 scroll-mt-28 border-mirai-text px-6 text-mirai-text shadow-none has-[>svg]:px-6"
+                >
+                  {open ? "閉じる" : `残り${hidden.length}の論点を見る`}
+                  <ChevronDown className="size-4 text-mirai-text-muted transition-transform group-data-[state=open]/more:rotate-180" />
+                </Button>
+              </CollapsibleTrigger>
+            </div>
+          </>
+        )}
+      </Collapsible>
+    </div>
   );
 }
