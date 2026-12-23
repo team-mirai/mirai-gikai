@@ -15,7 +15,7 @@ export function DietQuestionCard({ question }: DietQuestionCardProps) {
   return (
     <div
       id={dietQuestionAnchorId(question.id)}
-      className="flex scroll-mt-28 flex-col gap-3 border-t border-mirai-border py-6 first:border-t-0 first:pt-2"
+      className="flex scroll-mt-28 flex-col gap-3 border-t border-mirai-border py-6 first:border-t-0 first:pt-2 last:pb-4"
     >
       <div className="flex flex-col gap-1">
         <QuestionerAvatars

@@ -43,7 +43,11 @@ export function DietQuestionsMore({ questions }: DietQuestionsMoreProps) {
   };
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="group/more mt-4">
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className="group/more border-t border-mirai-border pt-4"
+    >
       <CollapsibleTrigger asChild>
         <Button
           ref={triggerRef}
