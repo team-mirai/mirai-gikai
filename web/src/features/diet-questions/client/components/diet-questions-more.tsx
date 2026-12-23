@@ -69,11 +69,11 @@ export function DietQuestionsMore({ questions }: DietQuestionsMoreProps) {
             <DietQuestionRow key={q.id} question={q} />
           ))}
         </div>
-        <div className="flex justify-center border-t border-mirai-border pt-4">
+        <div className="flex justify-center pt-4">
           <Button
             variant="outline"
             onClick={close}
-            className="rounded-full border-mirai-text px-6 font-bold"
+            className="h-11 border-mirai-text px-6 has-[>svg]:px-6"
           >
             閉じる
             <ChevronUp className="size-4" />
