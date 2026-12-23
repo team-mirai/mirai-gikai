@@ -28,7 +28,7 @@ export type DietExchangeQuestioner = Pick<
   "questioner_name" | "questioner_party" | "questioner_image_url"
 >;
 
-/** 公開サイトに出す、国会で問われた問題（公開済みのものだけ） */
+/** 公開サイトに出す、国会で問われた論点（公開済みのものだけ） */
 export type PublishedDietQuestion = Pick<
   QuestionRow,
   | "id"
