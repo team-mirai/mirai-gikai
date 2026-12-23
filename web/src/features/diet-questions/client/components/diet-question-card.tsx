@@ -10,7 +10,7 @@ interface DietQuestionCardProps {
   question: PublishedDietQuestion;
 }
 
-/** 重要な問題は、答弁のまとめまで開いて見せる */
+/** 重要な論点は、答弁のまとめまで開いて見せる */
 export function DietQuestionCard({ question }: DietQuestionCardProps) {
   return (
     <div

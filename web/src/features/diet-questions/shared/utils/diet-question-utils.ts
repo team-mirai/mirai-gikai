@@ -3,7 +3,7 @@ import type { DietExchange, DietExchangeQuestioner } from "../types";
 
 const MIRAI_PARTY = "チームみらい";
 
-/** 問題ごとに吹き出しで見せるやり取りの数 */
+/** 論点ごとに吹き出しで見せるやり取りの数 */
 export const SHOWN_EXCHANGE_COUNT = 3;
 
 export type Questioner = {
@@ -11,6 +11,13 @@ export type Questioner = {
   party: string | null;
   imageUrl: string | null;
 };
+
+/** 論点ぜんぶのやり取りの件数を足し合わせる */
+export function countExchanges(
+  questions: { exchange_questioners: unknown[] }[]
+): number {
+  return questions.reduce((sum, q) => sum + q.exchange_questioners.length, 0);
+}
 
 /**
  * 質問した議員を重複なく返す。チームみらいの議員を先頭に、あとは質問の多い順に並べる。

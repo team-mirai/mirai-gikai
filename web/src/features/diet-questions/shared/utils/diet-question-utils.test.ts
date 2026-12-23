@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countExchanges,
   dietQuestionAnchorId,
   formatMeetingDate,
   formatMeetingLabel,
@@ -71,5 +72,20 @@ describe("formatMeetingLabel", () => {
         meeting_name: "内閣委員会",
       })
     ).toBe("11月6日 衆議院内閣委員会");
+  });
+});
+
+describe("countExchanges", () => {
+  it("論点ごとのやり取りの件数を足し合わせる", () => {
+    expect(
+      countExchanges([
+        { exchange_questioners: [exchange("a"), exchange("b")] },
+        { exchange_questioners: [exchange("c")] },
+      ])
+    ).toBe(3);
+  });
+
+  it("論点がなければ0を返す", () => {
+    expect(countExchanges([])).toBe(0);
   });
 });
