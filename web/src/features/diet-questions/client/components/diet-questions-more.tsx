@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useEffect } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -27,6 +27,7 @@ interface DietQuestionsMoreProps {
 export function DietQuestionsMore({ questions }: DietQuestionsMoreProps) {
   const anchorIds = questions.map((q) => dietQuestionAnchorId(q.id));
   const [open, setOpen, target] = useOpenOnAnchor(anchorIds);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const exchangeCount = countExchanges(questions);
 
   // 閉じているあいだは中の論点が隠れていてブラウザがスクロールできないので、開いてから動かす。
@@ -36,12 +37,18 @@ export function DietQuestionsMore({ questions }: DietQuestionsMoreProps) {
     document.getElementById(target.id)?.scrollIntoView({ block: "start" });
   }, [target]);
 
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.scrollIntoView({ block: "nearest" });
+  };
+
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="group/more mt-4">
       <CollapsibleTrigger asChild>
         <Button
+          ref={triggerRef}
           variant="ghost"
-          className="h-auto w-full justify-between gap-3 whitespace-normal rounded-xl border border-mirai-border px-4 py-3 text-left hover:bg-transparent"
+          className="h-auto w-full scroll-mt-28 justify-between gap-3 whitespace-normal rounded-xl border border-mirai-border px-4 py-3 text-left hover:bg-transparent"
         >
           <span className="flex flex-col gap-0.5">
             <span className="text-[15px] font-bold text-mirai-text">
@@ -61,6 +68,16 @@ export function DietQuestionsMore({ questions }: DietQuestionsMoreProps) {
           {questions.map((q) => (
             <DietQuestionRow key={q.id} question={q} />
           ))}
+        </div>
+        <div className="flex justify-center pt-4">
+          <Button
+            variant="outline"
+            onClick={close}
+            className="h-11 border-mirai-text px-6 text-mirai-text shadow-none has-[>svg]:px-6"
+          >
+            閉じる
+            <ChevronUp className="size-4 text-mirai-text-muted" />
+          </Button>
         </div>
       </CollapsibleContent>
     </Collapsible>
