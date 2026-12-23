@@ -19,7 +19,7 @@ interface DietQuestionRowProps {
   question: PublishedDietQuestion;
 }
 
-/** そのほかの問題は問いだけを並べ、同じ行で開け閉めする */
+/** そのほかの論点は問いだけを並べ、同じ行で開け閉めする */
 export function DietQuestionRow({ question }: DietQuestionRowProps) {
   const anchorId = dietQuestionAnchorId(question.id);
   const [open, setOpen] = useOpenOnAnchor(anchorId);

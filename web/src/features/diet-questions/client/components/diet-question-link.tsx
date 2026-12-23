@@ -16,7 +16,7 @@ interface DietQuestionLinkProps {
 }
 
 /**
- * 記事の項目の最後に置く、国会で問われた問題へのリンク。
+ * 記事の項目の最後に置く、国会で問われた論点へのリンク。
  * 1つの項目に複数紐づくときは1件目だけを出し、残りは開いて見せる
  */
 export function DietQuestionLink({ questions }: DietQuestionLinkProps) {
