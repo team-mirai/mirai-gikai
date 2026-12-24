@@ -1,6 +1,7 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Landmark } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { BillEditForm } from "@/features/bills-edit/client/components/bill-edit-form";
 import { BillTagsForm } from "@/features/bills-edit/client/components/bill-tags-form";
 import { BillVideosForm } from "@/features/bills-edit/client/components/bill-videos-form";
@@ -66,9 +67,17 @@ export default async function BillEditPage({ params }: BillEditPageProps) {
         </Link>
       </div>
 
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">議案編集</h1>
-        <p className="text-gray-600 mt-1">議案の基本情報を編集します</p>
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">議案編集</h1>
+          <p className="text-gray-600 mt-1">議案の基本情報を編集します</p>
+        </div>
+        <Button asChild variant="outline">
+          <Link href={routes.billDietQuestions(bill.id)}>
+            <Landmark className="h-4 w-4" />
+            国会での質疑
+          </Link>
+        </Button>
       </div>
 
       <div className="space-y-6">

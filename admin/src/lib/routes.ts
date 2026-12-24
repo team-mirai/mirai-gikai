@@ -29,6 +29,8 @@ export const routes = {
     `/bills/${billId}/analysis-viewer` as const,
   billArticleReports: (billId: string) =>
     `/bills/${billId}/article-reports` as const,
+  billDietQuestions: (billId: string) =>
+    `/bills/${billId}/diet-questions` as const,
 
   // インタビュー
   billInterview: (billId: string) => `/bills/${billId}/interview` as const,
