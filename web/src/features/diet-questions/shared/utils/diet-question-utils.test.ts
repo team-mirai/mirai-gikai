@@ -5,6 +5,7 @@ import {
   formatMeetingDate,
   formatMeetingLabel,
   listQuestioners,
+  pickShownExchanges,
   splitSummaryLines,
 } from "./diet-question-utils";
 
@@ -34,6 +35,37 @@ describe("listQuestioners", () => {
     const result = listQuestioners([exchange("議員B"), exchange("議員A")]);
 
     expect(result.map((q) => q.name)).toEqual(["議員B", "議員A"]);
+  });
+});
+
+describe("pickShownExchanges", () => {
+  const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
+
+  it("チームみらいの議員のやり取りを先に置き、残りを表示順の先頭から埋める", () => {
+    const head = [{ id: "1" }, { id: "2" }, { id: "3" }];
+    const mirai = [{ id: "7" }];
+
+    expect(ids(pickShownExchanges(head, mirai))).toEqual(["7", "1", "2"]);
+  });
+
+  it("先頭の数件にチームみらいの議員が含まれていても、同じやり取りを二度出さない", () => {
+    const head = [{ id: "1" }, { id: "2" }, { id: "3" }];
+    const mirai = [{ id: "2" }];
+
+    expect(ids(pickShownExchanges(head, mirai))).toEqual(["2", "1", "3"]);
+  });
+
+  it("チームみらいの議員のやり取りが多くても、見せる件数を超えない", () => {
+    const head = [{ id: "1" }, { id: "2" }, { id: "3" }];
+    const mirai = [{ id: "5" }, { id: "6" }, { id: "7" }];
+
+    expect(ids(pickShownExchanges(head, mirai))).toEqual(["5", "6", "7"]);
+  });
+
+  it("チームみらいの議員がいなければ、表示順の先頭のまま", () => {
+    const head = [{ id: "1" }, { id: "2" }];
+
+    expect(ids(pickShownExchanges(head, []))).toEqual(["1", "2"]);
   });
 });
 
