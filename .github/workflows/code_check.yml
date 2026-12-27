@@ -41,8 +41,11 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_dummy-for-build-check
 
-      - name: Run Test with Coverage
-        run: pnpm run test:coverage
+      - name: Run unit tests outside web
+        run: pnpm --filter '!web' run test
+
+      - name: Run web unit tests with coverage
+        run: pnpm --filter web run test:coverage
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
